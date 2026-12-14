@@ -35,6 +35,13 @@ dependencies = [
     "Django>=5.2.20",
 ]
 
+[project.optional-dependencies]
+docs = [
+    "furo>=2025.12.19",
+    "myst-parser>=5.2",
+    "sphinx>=8.2",
+]
+
 [dependency-groups]
 dev = [
     "beautifulsoup4>=4.15",
@@ -51,6 +58,7 @@ Homepage = "https://github.com/rangertaha/django-bs4"
 Source = "https://github.com/rangertaha/django-bs4"
 Issues = "https://github.com/rangertaha/django-bs4/issues"
 Changelog = "https://github.com/rangertaha/django-bs4/blob/master/CHANGELOG.md"
+Documentation = "https://rangertaha.github.io/django-bs4/"
 
 [tool.hatch.version]
 path = "src/django_bs4/__init__.py"
@@ -72,7 +80,6 @@ include = [
 [tool.ruff]
 target-version = "py312"
 src = ["src", "tests"]
-extend-exclude = ["docs"]
 
 [tool.ruff.lint]
 select = [

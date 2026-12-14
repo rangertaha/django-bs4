@@ -266,7 +266,7 @@ def bootstrap_formset(*args, **kwargs):
             The formset that is being rendered
 
 
-        See bootstrap_field_ for other arguments
+        See :func:`~django_bs4.templatetags.bs4.bootstrap_field` for other arguments
 
     **Usage**::
 
@@ -323,7 +323,7 @@ def bootstrap_form(*args, **kwargs):
             The form that is to be rendered
 
 
-        See bootstrap_field_ for other arguments
+        See :func:`~django_bs4.templatetags.bs4.bootstrap_field` for other arguments
 
     **Usage**::
 
@@ -544,7 +544,7 @@ def bootstrap_button(*args, **kwargs):
                 * ``'button'``
                 * ``'link'``
         icon
-            Name of an icon to render in the button's visible content. See bootstrap_icon_ for acceptable values.
+            Name of an icon to render in the button's visible content. See :func:`~django_bs4.templatetags.bs4.bootstrap_icon`.
 
         button_class
             Any extra CSS classes that should be added to the button.

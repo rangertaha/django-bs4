@@ -65,3 +65,6 @@ target/
 
 # IDEs
 .idea/
+# Docs build
+_site/
+coverage.json
