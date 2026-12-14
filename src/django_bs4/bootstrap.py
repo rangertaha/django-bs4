@@ -31,18 +31,15 @@ BOOTSTRAP4_DEFAULTS = {
     },
 }
 
-# Start with a copy of default settings
-BOOTSTRAP4 = BOOTSTRAP4_DEFAULTS.copy()
-
-# Override with user settings from settings.py
-BOOTSTRAP4.update(getattr(settings, "BOOTSTRAP4", {}))
-
 
 def get_bootstrap_setting(setting, default=None):
     """
-    Read a setting
+    Read a setting from ``settings.BOOTSTRAP4``, falling back to the defaults
     """
-    return BOOTSTRAP4.get(setting, default)
+    user_settings = getattr(settings, "BOOTSTRAP4", {})
+    if setting in user_settings:
+        return user_settings[setting]
+    return BOOTSTRAP4_DEFAULTS.get(setting, default)
 
 
 def bootstrap_url(postfix):

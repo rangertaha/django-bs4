@@ -6,7 +6,7 @@ from django.contrib.admin.widgets import AdminSplitDateTime
 from django.contrib.messages import constants as DEFAULT_MESSAGE_LEVELS
 from django.forms.formsets import formset_factory
 from django.template import engines
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from django_bs4.exceptions import BootstrapError
 from django_bs4.text import text_concat, text_value
@@ -190,10 +190,20 @@ def get_title_from_html(html):
 
 
 class SettingsTest(TestCase):
-    def test_settings(self):
-        from django_bs4.bootstrap import BOOTSTRAP4
+    def test_settings_fall_back_to_defaults(self):
+        from django_bs4.bootstrap import get_bootstrap_setting
 
-        self.assertTrue(BOOTSTRAP4)
+        self.assertEqual(get_bootstrap_setting("horizontal_label_class"), "col-md-3")
+        self.assertEqual(get_bootstrap_setting("required_css_class"), "bootstrap3-req")
+        self.assertEqual(get_bootstrap_setting("missing", "x"), "x")
+
+    def test_settings_are_read_at_render_time(self):
+        with override_settings(BOOTSTRAP4={"horizontal_label_class": "col-sm-2"}):
+            res = render_template_with_form(
+                '{% bootstrap_form form layout="horizontal" %}'
+            )
+        self.assertIn("col-sm-2", res)
+        self.assertNotIn("col-md-3", res)
 
     def test_bootstrap_javascript_tag(self):
         res = render_template_with_form("{% bootstrap_javascript %}")
@@ -1023,16 +1033,10 @@ class RequiredWidgetTest(TestCase):
         self.assertIn("form-control-static", res)
 
     def test_set_placeholder_disabled(self):
-        from django_bs4 import bootstrap
-
-        old = bootstrap.BOOTSTRAP4["set_placeholder"]
-        bootstrap.BOOTSTRAP4["set_placeholder"] = False
-        try:
+        with override_settings(BOOTSTRAP4={"set_placeholder": False}):
             res = render_template_with_bootstrap(
                 "{% bootstrap_form form %}", {"form": SampleFormWithoutRequiredClass()}
             )
-        finally:
-            bootstrap.BOOTSTRAP4["set_placeholder"] = old
         self.assertNotIn('placeholder="Sender', res)
 
 
@@ -1070,15 +1074,10 @@ class ParseTokenTest(TestCase):
 
 class SetRequiredSettingTest(TestCase):
     def test_set_required_disabled_globally(self):
-        from django_bs4 import bootstrap
         from django_bs4.forms import is_widget_required_attribute
 
         widget = forms.TextInput()
         widget.is_required = True
-        old = bootstrap.BOOTSTRAP4["set_required"]
-        bootstrap.BOOTSTRAP4["set_required"] = False
-        try:
+        with override_settings(BOOTSTRAP4={"set_required": False}):
             self.assertFalse(is_widget_required_attribute(widget))
-        finally:
-            bootstrap.BOOTSTRAP4["set_required"] = old
         self.assertTrue(is_widget_required_attribute(widget))
