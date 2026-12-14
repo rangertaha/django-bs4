@@ -36,7 +36,7 @@ MEDIA_CHOICES = (
 )
 
 
-class TestForm(forms.Form):
+class SampleForm(forms.Form):
     """
     Form with a variety of widgets to test bootstrap3 rendering.
     """
@@ -97,7 +97,7 @@ class TestForm(forms.Form):
         return cleaned_data
 
 
-class TestFormWithoutRequiredClass(TestForm):
+class SampleFormWithoutRequiredClass(SampleForm):
     required_css_class = ""
 
 
@@ -127,7 +127,7 @@ def render_template_with_form(text, context=None):
     if not context:
         context = {}
     if "form" not in context:
-        context["form"] = TestForm()
+        context["form"] = SampleForm()
     return render_template_with_bootstrap(text, context)
 
 
@@ -221,17 +221,17 @@ class SettingsTest(TestCase):
         self.assertEqual(res.strip(), "head")
 
     def test_required_class(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-req", res)
 
     def test_error_class(self):
-        form = TestForm({})
+        form = SampleForm({})
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-err", res)
 
     def test_bound_class(self):
-        form = TestForm({"sender": "sender"})
+        form = SampleForm({"sender": "sender"})
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-bound", res)
 
@@ -277,7 +277,7 @@ class FormTest(TestCase):
             render_form(form="illegal")
 
     def test_field_names(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_form(form)
         for field in form:
             # datetime has a multiwidget field widget
@@ -288,7 +288,7 @@ class FormTest(TestCase):
                 self.assertIn(f'name="{field.name}"', res)
 
     def test_field_addons(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_form(form)
         self.assertIn(
             '<div class="input-group"><span class="input-group-addon">before</span><input',
@@ -297,14 +297,14 @@ class FormTest(TestCase):
         self.assertIn('><span class="input-group-addon">after</span></div>', res)
 
     def test_exclude(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_template_with_form(
             '{% bootstrap_form form exclude="cc_myself" %}', {"form": form}
         )
         self.assertNotIn("cc_myself", res)
 
     def test_layout_horizontal(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_template_with_form(
             '{% bootstrap_form form layout="horizontal" %}', {"form": form}
         )
@@ -320,7 +320,7 @@ class FormTest(TestCase):
         self.assertIn("hfield", res)
 
     def test_buttons_tag(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_template_with_form(
             '{% buttons layout="horizontal" %}{% endbuttons %}', {"form": form}
         )
@@ -328,7 +328,7 @@ class FormTest(TestCase):
         self.assertIn("col-md-9", res)
 
     def test_error_class(self):
-        form = TestForm({"sender": "sender"})
+        form = SampleForm({"sender": "sender"})
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-err", res)
 
@@ -344,7 +344,7 @@ class FormTest(TestCase):
         self.assertNotIn("bootstrap3-err", res)
 
     def test_required_class(self):
-        form = TestForm({"sender": "sender"})
+        form = SampleForm({"sender": "sender"})
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-req", res)
 
@@ -360,7 +360,7 @@ class FormTest(TestCase):
         self.assertNotIn("bootstrap3-req", res)
 
     def test_bound_class(self):
-        form = TestForm({"sender": "sender"})
+        form = SampleForm({"sender": "sender"})
 
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-bound", res)
@@ -395,11 +395,11 @@ class FieldTest(TestCase):
         # Checkboxes get special handling, so test a checkbox and something else
         res = render_form_field("sender")
         self.assertEqual(
-            get_title_from_html(res), TestForm.base_fields["sender"].help_text
+            get_title_from_html(res), SampleForm.base_fields["sender"].help_text
         )
         res = render_form_field("cc_myself")
         self.assertEqual(
-            get_title_from_html(res), TestForm.base_fields["cc_myself"].help_text
+            get_title_from_html(res), SampleForm.base_fields["cc_myself"].help_text
         )
 
     def test_subject(self):
@@ -461,7 +461,7 @@ class FieldTest(TestCase):
         self.assertIn("test-required", rendered)
 
     def test_empty_permitted(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_form_field("subject", {"form": form})
         self.assertIn("required", res)
         form.empty_permitted = True
@@ -669,14 +669,14 @@ class ButtonTest(TestCase):
 
 class ShowLabelTest(TestCase):
     def test_show_label(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_template_with_form(
             "{% bootstrap_form form show_label=False %}", {"form": form}
         )
         self.assertIn("sr-only", res)
 
     def test_for_formset(self):
-        TestFormSet = formset_factory(TestForm, extra=1)
+        TestFormSet = formset_factory(SampleForm, extra=1)
         test_formset = TestFormSet()
         res = render_template_with_form(
             "{% bootstrap_formset formset show_label=False %}",
@@ -824,7 +824,7 @@ class ButtonsTagTest(TestCase):
 
 class ErrorsTagTest(TestCase):
     def test_form_errors_tag(self):
-        form = TestForm({"subject": ""})
+        form = SampleForm({"subject": ""})
         res = render_template_with_bootstrap(
             "{% bootstrap_form_errors form %}", {"form": form}
         )
@@ -833,7 +833,7 @@ class ErrorsTagTest(TestCase):
     def test_form_errors_types(self):
         from bs4.forms import render_form_errors
 
-        form = TestForm({"subject": ""})
+        form = SampleForm({"subject": ""})
         all_errors = render_form_errors(form)
         field_errors = render_form_errors(form, type="fields")
         non_field_errors = render_form_errors(form, type="non_fields")
@@ -844,7 +844,7 @@ class ErrorsTagTest(TestCase):
         self.assertNotIn("This field is required.", non_field_errors)
 
     def test_formset_errors_tag(self):
-        TestFormSet = formset_factory(TestForm, min_num=1, validate_min=True)
+        TestFormSet = formset_factory(SampleForm, min_num=1, validate_min=True)
         formset = TestFormSet({"form-TOTAL_FORMS": "0", "form-INITIAL_FORMS": "0"})
         res = render_template_with_bootstrap(
             "{% bootstrap_formset_errors formset %}", {"formset": formset}
@@ -918,7 +918,7 @@ class AlertTest(TestCase):
 
 class RendererExtraTest(TestCase):
     def test_field_size_classes(self):
-        res = render_form_field("subject", {"form": TestForm()})
+        res = render_form_field("subject", {"form": SampleForm()})
         self.assertNotIn("input-sm", res)
         res = render_template_with_form("{% bootstrap_field form.subject size='sm' %}")
         self.assertIn("input-sm", res)
@@ -938,7 +938,7 @@ class RendererExtraTest(TestCase):
         self.assertIn('disabled="disabled"', res)
 
     def test_inline_layout_with_errors(self):
-        form = TestForm({"subject": ""})
+        form = SampleForm({"subject": ""})
         res = render_template_with_bootstrap(
             "{% bootstrap_form form layout='inline' %}", {"form": form}
         )
@@ -1029,7 +1029,7 @@ class RequiredWidgetTest(TestCase):
         bootstrap.BOOTSTRAP4["set_placeholder"] = False
         try:
             res = render_template_with_bootstrap(
-                "{% bootstrap_form form %}", {"form": TestFormWithoutRequiredClass()}
+                "{% bootstrap_form form %}", {"form": SampleFormWithoutRequiredClass()}
             )
         finally:
             bootstrap.BOOTSTRAP4["set_placeholder"] = old
