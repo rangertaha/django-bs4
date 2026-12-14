@@ -14,7 +14,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.admin",
-    "bs4",
+    "django_bs4",
 ]
 
 TEMPLATES = [

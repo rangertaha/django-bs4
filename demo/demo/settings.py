@@ -3,7 +3,7 @@ import sys
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
-# Make the in-tree ``bs4`` package (src/ layout) importable when running the
+# Make the in-tree ``django_bs4`` package (src/ layout) importable when running the
 # demo without installing django-bs4 first.
 PROJECT_SRC = os.path.abspath(os.path.join(BASE_DIR, "..", "src"))
 if PROJECT_SRC not in sys.path:
@@ -122,7 +122,7 @@ INSTALLED_APPS = (
     "django.contrib.sites",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "bs4",
+    "django_bs4",
     "demo",
 )
 

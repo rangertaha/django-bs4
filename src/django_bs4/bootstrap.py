@@ -20,14 +20,14 @@ BOOTSTRAP4_DEFAULTS = {
     "error_css_class": "has-error",
     "success_css_class": "has-success",
     "formset_renderers": {
-        "default": "bs4.renderers.FormsetRenderer",
+        "default": "django_bs4.renderers.FormsetRenderer",
     },
     "form_renderers": {
-        "default": "bs4.renderers.FormRenderer",
+        "default": "django_bs4.renderers.FormRenderer",
     },
     "field_renderers": {
-        "default": "bs4.renderers.FieldRenderer",
-        "inline": "bs4.renderers.InlineFieldRenderer",
+        "default": "django_bs4.renderers.FieldRenderer",
+        "inline": "django_bs4.renderers.InlineFieldRenderer",
     },
 }
 

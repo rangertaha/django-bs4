@@ -8,9 +8,9 @@ from django.forms.formsets import formset_factory
 from django.template import engines
 from django.test import TestCase
 
-from bs4.exceptions import BootstrapError
-from bs4.text import text_concat, text_value
-from bs4.utils import add_css_class, render_tag
+from django_bs4.exceptions import BootstrapError
+from django_bs4.text import text_concat, text_value
+from django_bs4.utils import add_css_class, render_tag
 
 RADIO_CHOICES = (
     ("1", "Radio 1"),
@@ -191,7 +191,7 @@ def get_title_from_html(html):
 
 class SettingsTest(TestCase):
     def test_settings(self):
-        from bs4.bootstrap import BOOTSTRAP4
+        from django_bs4.bootstrap import BOOTSTRAP4
 
         self.assertTrue(BOOTSTRAP4)
 
@@ -701,7 +701,7 @@ class PaginationTest(TestCase):
         return Paginator(range(num_items), per_page).page(number)
 
     def test_context_middle_page(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page())
         self.assertEqual(context["current_page"], 13)
@@ -713,7 +713,7 @@ class PaginationTest(TestCase):
         self.assertEqual(context["pages_forward"], 23)
 
     def test_context_short_paginator(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(num_items=30, number=1))
         self.assertIsNone(context["pages_back"])
@@ -721,14 +721,14 @@ class PaginationTest(TestCase):
         self.assertEqual(context["pages_shown"], [1, 2, 3])
 
     def test_context_last_page(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(number=25))
         self.assertIsNone(context["pages_forward"])
         self.assertEqual(context["last_page"], 25)
 
     def test_context_url_strips_page_parameter(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(
             self._page(), url="/items?page=3&q=x", extra="lang=en"
@@ -740,13 +740,13 @@ class PaginationTest(TestCase):
         self.assertTrue(url.endswith("&"))
 
     def test_context_extra_without_url(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(), extra="lang=en")
         self.assertEqual(context["bootstrap_pagination_url"], "?lang=en&")
 
     def test_context_sizes(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         small = get_pagination_context(self._page(), size="small")
         self.assertIn("pagination-sm", small["pagination_css_classes"])
@@ -754,7 +754,7 @@ class PaginationTest(TestCase):
         self.assertIn("pagination-lg", large["pagination_css_classes"])
 
     def test_context_invalid_pages_to_show(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         with self.assertRaises(ValueError):
             get_pagination_context(self._page(), pages_to_show=0)
@@ -831,7 +831,7 @@ class ErrorsTagTest(TestCase):
         self.assertIn("non field errors styling", res)
 
     def test_form_errors_types(self):
-        from bs4.forms import render_form_errors
+        from django_bs4.forms import render_form_errors
 
         form = SampleForm({"subject": ""})
         all_errors = render_form_errors(form)
@@ -854,12 +854,12 @@ class ErrorsTagTest(TestCase):
 
 class MessageClassesTest(TestCase):
     def test_object_without_message_attributes(self):
-        from bs4.templatetags.bs4 import bootstrap_message_classes
+        from django_bs4.templatetags.bs4 import bootstrap_message_classes
 
         self.assertEqual(bootstrap_message_classes(object()), "")
 
     def test_unknown_level_defaults_to_danger(self):
-        from bs4.templatetags.bs4 import bootstrap_message_classes
+        from django_bs4.templatetags.bs4 import bootstrap_message_classes
 
         class FakeMessage:
             extra_tags = "custom"
@@ -872,7 +872,7 @@ class MessageClassesTest(TestCase):
 
 class UtilsExtraTest(TestCase):
     def test_handle_var(self):
-        from bs4.utils import handle_var
+        from django_bs4.utils import handle_var
 
         self.assertEqual(handle_var('"quoted"', {}), "quoted")
         self.assertEqual(handle_var("name", {"name": "resolved"}), "resolved")
@@ -881,12 +881,12 @@ class UtilsExtraTest(TestCase):
     def test_handle_var_variable_instance(self):
         from django.template import Variable
 
-        from bs4.utils import handle_var
+        from django_bs4.utils import handle_var
 
         self.assertEqual(handle_var(Variable("name"), {"name": 42}), 42)
 
     def test_render_link_tag(self):
-        from bs4.utils import render_link_tag
+        from django_bs4.utils import render_link_tag
 
         link = render_link_tag("//example.com/x.css", media="print")
         self.assertIn('href="//example.com/x.css"', link)
@@ -895,21 +895,21 @@ class UtilsExtraTest(TestCase):
         self.assertFalse(link.endswith("</link>"))
 
     def test_render_tag_without_close(self):
-        from bs4.utils import render_tag
+        from django_bs4.utils import render_tag
 
         self.assertEqual(render_tag("br", close=False), "<br>")
 
 
 class AlertTest(TestCase):
     def test_alert_default_type(self):
-        from bs4.components import render_alert
+        from django_bs4.components import render_alert
 
         res = render_alert("Watch out", alert_type=None, dismissable=False)
         self.assertIn("alert-info", res)
         self.assertNotIn("close", res)
 
     def test_icon_with_title(self):
-        from bs4.components import render_icon
+        from django_bs4.components import render_icon
 
         res = render_icon("star", title="Starred")
         self.assertIn("glyphicon-star", res)
@@ -983,19 +983,19 @@ class PaginationEdgeTest(TestCase):
         return Paginator(range(num_items), 10).page(number)
 
     def test_pages_back_clamped_to_one(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(250, 8))
         self.assertEqual(context["pages_back"], 1)
 
     def test_pages_forward_clamped_to_num_pages(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(200, 13))
         self.assertEqual(context["pages_forward"], 20)
 
     def test_url_without_query_string(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(250, 13), url="/items")
         self.assertEqual(context["bootstrap_pagination_url"], "/items?")
@@ -1023,7 +1023,7 @@ class RequiredWidgetTest(TestCase):
         self.assertIn("form-control-static", res)
 
     def test_set_placeholder_disabled(self):
-        from bs4 import bootstrap
+        from django_bs4 import bootstrap
 
         old = bootstrap.BOOTSTRAP4["set_placeholder"]
         bootstrap.BOOTSTRAP4["set_placeholder"] = False
@@ -1044,7 +1044,7 @@ class ButtonSizeSmallTest(TestCase):
 
 class UtilsCssClassTest(TestCase):
     def test_remove_css_class(self):
-        from bs4.utils import remove_css_class
+        from django_bs4.utils import remove_css_class
 
         self.assertEqual(remove_css_class("btn btn-primary", "btn-primary"), "btn")
         self.assertEqual(remove_css_class("btn", "missing"), "btn")
@@ -1058,7 +1058,7 @@ class ParseTokenTest(TestCase):
     def test_malformed_arguments(self):
         from django.template.base import TemplateSyntaxError
 
-        from bs4.utils import parse_token_contents
+        from django_bs4.utils import parse_token_contents
 
         class FakeToken:
             def split_contents(self):
@@ -1070,8 +1070,8 @@ class ParseTokenTest(TestCase):
 
 class SetRequiredSettingTest(TestCase):
     def test_set_required_disabled_globally(self):
-        from bs4 import bootstrap
-        from bs4.forms import is_widget_required_attribute
+        from django_bs4 import bootstrap
+        from django_bs4.forms import is_widget_required_attribute
 
         widget = forms.TextInput()
         widget.is_required = True

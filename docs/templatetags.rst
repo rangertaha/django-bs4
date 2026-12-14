@@ -14,98 +14,98 @@ Template tags and filters
 bootstrap_form
 ~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_form
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_form
 
 
 bootstrap_form_errors
 ~~~~~~~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_form_errors
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_form_errors
 
 
 bootstrap_formset
 ~~~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_formset
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_formset
 
 
 bootstrap_formset_errors
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_formset_errors
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_formset_errors
 
 
 bootstrap_field
 ~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_field
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_field
 
 
 bootstrap_label
 ~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_label
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_label
 
 
 bootstrap_button
 ~~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_button
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_button
 
 
 bootstrap_icon
 ~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_icon
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_icon
 
 bootstrap_alert
 ~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_alert
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_alert
 
 buttons
 ~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_buttons
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_buttons
 
 
 bootstrap_messages
 ~~~~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_messages
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_messages
 
 
 bootstrap_pagination
 ~~~~~~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_pagination
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_pagination
 
 
 bootstrap_jquery_url
 ~~~~~~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_jquery_url
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_jquery_url
 
 
 bootstrap_javascript_url
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_javascript_url
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_javascript_url
 
 
 bootstrap_css_url
 ~~~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_css_url
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_css_url
 
 
 bootstrap_css
 ~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_css
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_css
 
 
 bootstrap_javascript
 ~~~~~~~~~~~~~~~~~~~~
 
-.. autofunction:: bs4.templatetags.bs4.bootstrap_javascript
+.. autofunction:: django_bs4.templatetags.bs4.bootstrap_javascript
