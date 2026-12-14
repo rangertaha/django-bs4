@@ -1018,6 +1018,23 @@ class PaginationEdgeTest(TestCase):
         context = get_pagination_context(self._page(200, 13))
         self.assertEqual(context["pages_forward"], 20)
 
+    def test_window_width_is_constant(self):
+        from django_bs4.templatetags.bs4 import get_pagination_context
+
+        for number in (1, 2, 13, 24, 25):
+            context = get_pagination_context(self._page(250, number))
+            self.assertEqual(len(context["pages_shown"]), 11, number)
+            self.assertIn(number, context["pages_shown"])
+        context = get_pagination_context(self._page(250, 25))
+        self.assertEqual(context["pages_shown"], list(range(15, 26)))
+        self.assertEqual(context["pages_back"], 10)
+
+    def test_url_strips_empty_page_parameter(self):
+        from django_bs4.templatetags.bs4 import get_pagination_context
+
+        context = get_pagination_context(self._page(250, 13), url="/items?page=&q=x")
+        self.assertEqual(context["bootstrap_pagination_url"], "/items?q=x&")
+
     def test_url_without_query_string(self):
         from django_bs4.templatetags.bs4 import get_pagination_context
 

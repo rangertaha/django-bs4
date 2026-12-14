@@ -1,5 +1,4 @@
 import re
-from math import floor
 
 from django import template
 from django.contrib.messages import constants as DEFAULT_MESSAGE_LEVELS
@@ -821,50 +820,26 @@ def get_pagination_context(
         )
     num_pages = page.paginator.num_pages
     current_page = page.number
-    half_page_num = int(floor(pages_to_show / 2))
-    if half_page_num < 0:
-        half_page_num = 0
-    first_page = current_page - half_page_num
-    if first_page <= 1:
-        first_page = 1
-    if first_page > 1:
-        pages_back = first_page - half_page_num
-        if pages_back < 1:
-            pages_back = 1
-    else:
-        pages_back = None
-    last_page = first_page + pages_to_show - 1
-    if pages_back is None:
-        last_page += 1
-    if last_page > num_pages:
-        last_page = num_pages
-    if last_page < num_pages:
-        pages_forward = last_page + half_page_num
-        if pages_forward > num_pages:
-            pages_forward = num_pages
-    else:
-        pages_forward = None
-        if first_page > 1:
-            first_page -= 1
-        if pages_back is not None and pages_back > 1:
-            pages_back -= 1
-        else:
-            pages_back = None
-    pages_shown = []
-    for i in range(first_page, last_page + 1):
-        pages_shown.append(i)
-        # Append proper character to url
+    half_page_num = pages_to_show // 2
+    # Keep the window pages_to_show wide, sliding it back from the last page.
+    first_page = max(
+        1, min(current_page - half_page_num, num_pages - pages_to_show + 1)
+    )
+    last_page = min(num_pages, first_page + pages_to_show - 1)
+    pages_back = max(1, first_page - half_page_num) if first_page > 1 else None
+    pages_forward = (
+        min(num_pages, last_page + half_page_num) if last_page < num_pages else None
+    )
+    pages_shown = list(range(first_page, last_page + 1))
     if url:
-        # Remove existing page GET parameters
         url = force_str(url)
-        url = re.sub(rf"\?{parameter_name}\=[^\&]+", "?", url)
-        url = re.sub(rf"\&{parameter_name}\=[^\&]+", "", url)
-        # Append proper separator
+        param = re.escape(parameter_name)
+        url = re.sub(rf"\?{param}=[^&]*", "?", url)
+        url = re.sub(rf"&{param}=[^&]*", "", url)
         if "?" in url:
             url += "&"
         else:
             url += "?"
-            # Append extra string to url
     if extra:
         if not url:
             url = "?"
@@ -877,7 +852,6 @@ def get_pagination_context(
         pagination_css_classes.append("pagination-sm")
     elif size == "large":
         pagination_css_classes.append("pagination-lg")
-        # Build context object
     return {
         "bootstrap_pagination_url": url,
         "num_pages": num_pages,
