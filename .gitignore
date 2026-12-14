@@ -65,3 +65,11 @@ target/
 
 # IDEs
 .idea/
+# Docs build
+_site/
+coverage.json
+
+# Plans
+plans/
+PLAN.md
+*.plan.md

@@ -6,11 +6,11 @@ from django.contrib.admin.widgets import AdminSplitDateTime
 from django.contrib.messages import constants as DEFAULT_MESSAGE_LEVELS
 from django.forms.formsets import formset_factory
 from django.template import engines
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
-from bs4.exceptions import BootstrapError
-from bs4.text import text_concat, text_value
-from bs4.utils import add_css_class, render_tag
+from django_bs4.exceptions import BootstrapError
+from django_bs4.text import text_concat, text_value
+from django_bs4.utils import add_css_class, render_tag
 
 RADIO_CHOICES = (
     ("1", "Radio 1"),
@@ -36,7 +36,7 @@ MEDIA_CHOICES = (
 )
 
 
-class TestForm(forms.Form):
+class SampleForm(forms.Form):
     """
     Form with a variety of widgets to test bootstrap3 rendering.
     """
@@ -97,7 +97,7 @@ class TestForm(forms.Form):
         return cleaned_data
 
 
-class TestFormWithoutRequiredClass(TestForm):
+class SampleFormWithoutRequiredClass(SampleForm):
     required_css_class = ""
 
 
@@ -127,7 +127,7 @@ def render_template_with_form(text, context=None):
     if not context:
         context = {}
     if "form" not in context:
-        context["form"] = TestForm()
+        context["form"] = SampleForm()
     return render_template_with_bootstrap(text, context)
 
 
@@ -190,26 +190,33 @@ def get_title_from_html(html):
 
 
 class SettingsTest(TestCase):
-    def test_settings(self):
-        from bs4.bootstrap import BOOTSTRAP4
+    def test_settings_fall_back_to_defaults(self):
+        from django_bs4.bootstrap import get_bootstrap_setting
 
-        self.assertTrue(BOOTSTRAP4)
+        self.assertEqual(get_bootstrap_setting("horizontal_label_class"), "col-md-3")
+        self.assertEqual(get_bootstrap_setting("required_css_class"), "bootstrap3-req")
+        self.assertEqual(get_bootstrap_setting("missing", "x"), "x")
+
+    def test_settings_are_read_at_render_time(self):
+        with override_settings(BOOTSTRAP4={"horizontal_label_class": "col-sm-2"}):
+            res = render_template_with_form(
+                '{% bootstrap_form form layout="horizontal" %}'
+            )
+        self.assertIn("col-sm-2", res)
+        self.assertNotIn("col-md-3", res)
 
     def test_bootstrap_javascript_tag(self):
         res = render_template_with_form("{% bootstrap_javascript %}")
         self.assertEqual(
             res.strip(),
-            '<script src="//cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>',
+            '<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>',
         )
 
     def test_bootstrap_css_tag(self):
         res = render_template_with_form("{% bootstrap_css %}")
-        self.assertIn(
+        self.assertEqual(
             res.strip(),
-            [
-                '<link rel="stylesheet" href="//cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">',
-                '<link href="//cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" rel="stylesheet">',
-            ],
+            '<link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" rel="stylesheet">',
         )
 
     def test_settings_filter(self):
@@ -221,17 +228,17 @@ class SettingsTest(TestCase):
         self.assertEqual(res.strip(), "head")
 
     def test_required_class(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-req", res)
 
     def test_error_class(self):
-        form = TestForm({})
+        form = SampleForm({})
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-err", res)
 
     def test_bound_class(self):
-        form = TestForm({"sender": "sender"})
+        form = SampleForm({"sender": "sender"})
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-bound", res)
 
@@ -277,7 +284,7 @@ class FormTest(TestCase):
             render_form(form="illegal")
 
     def test_field_names(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_form(form)
         for field in form:
             # datetime has a multiwidget field widget
@@ -288,23 +295,27 @@ class FormTest(TestCase):
                 self.assertIn(f'name="{field.name}"', res)
 
     def test_field_addons(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_form(form)
         self.assertIn(
-            '<div class="input-group"><span class="input-group-addon">before</span><input',
+            '<div class="input-group"><div class="input-group-prepend">'
+            '<span class="input-group-text">before</span></div><input',
             res,
         )
-        self.assertIn('><span class="input-group-addon">after</span></div>', res)
+        self.assertIn(
+            '<div class="input-group-append"><span class="input-group-text">after</span></div></div>',
+            res,
+        )
 
     def test_exclude(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_template_with_form(
             '{% bootstrap_form form exclude="cc_myself" %}', {"form": form}
         )
         self.assertNotIn("cc_myself", res)
 
     def test_layout_horizontal(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_template_with_form(
             '{% bootstrap_form form layout="horizontal" %}', {"form": form}
         )
@@ -320,7 +331,7 @@ class FormTest(TestCase):
         self.assertIn("hfield", res)
 
     def test_buttons_tag(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_template_with_form(
             '{% buttons layout="horizontal" %}{% endbuttons %}', {"form": form}
         )
@@ -328,7 +339,7 @@ class FormTest(TestCase):
         self.assertIn("col-md-9", res)
 
     def test_error_class(self):
-        form = TestForm({"sender": "sender"})
+        form = SampleForm({"sender": "sender"})
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-err", res)
 
@@ -344,7 +355,7 @@ class FormTest(TestCase):
         self.assertNotIn("bootstrap3-err", res)
 
     def test_required_class(self):
-        form = TestForm({"sender": "sender"})
+        form = SampleForm({"sender": "sender"})
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-req", res)
 
@@ -360,7 +371,7 @@ class FormTest(TestCase):
         self.assertNotIn("bootstrap3-req", res)
 
     def test_bound_class(self):
-        form = TestForm({"sender": "sender"})
+        form = SampleForm({"sender": "sender"})
 
         res = render_template_with_form("{% bootstrap_form form %}", {"form": form})
         self.assertIn("bootstrap3-bound", res)
@@ -395,11 +406,11 @@ class FieldTest(TestCase):
         # Checkboxes get special handling, so test a checkbox and something else
         res = render_form_field("sender")
         self.assertEqual(
-            get_title_from_html(res), TestForm.base_fields["sender"].help_text
+            get_title_from_html(res), SampleForm.base_fields["sender"].help_text
         )
         res = render_form_field("cc_myself")
         self.assertEqual(
-            get_title_from_html(res), TestForm.base_fields["cc_myself"].help_text
+            get_title_from_html(res), SampleForm.base_fields["cc_myself"].help_text
         )
 
     def test_subject(self):
@@ -414,30 +425,29 @@ class FieldTest(TestCase):
 
     def test_radio_select(self):
         res = render_form_field("category1")
-        self.assertIn('class="radio"', res)
-        self.assertNotIn('class="checkbox"', res)
         # One wrapper per option (RADIO_CHOICES has two options).
-        self.assertEqual(res.count('class="radio"'), 2)
+        self.assertEqual(res.count('<div class="form-check">'), 2)
+        self.assertEqual(res.count('<label class="form-check-label"'), 2)
+        self.assertEqual(res.count('class="form-check-input"'), 2)
+        self.assertIn('<div id="id_category1">', res)
 
     def test_checkbox_select_multiple(self):
-        # CheckboxSelectMultiple subclasses RadioSelect, so it must be
-        # matched before RadioSelect to get the checkbox class.
         res = render_form_field("category2")
-        self.assertIn('class="checkbox"', res)
-        self.assertNotIn('class="radio"', res)
-        self.assertEqual(res.count('class="checkbox"'), 2)
+        self.assertIn('type="checkbox"', res)
+        self.assertEqual(res.count('<div class="form-check">'), 2)
+        self.assertEqual(res.count('class="form-check-input"'), 2)
 
     def test_radio_select_with_optgroups(self):
         # MEDIA_CHOICES has five options across optgroups; each option
         # wrapper gets the class, the optgroup wrappers do not.
         res = render_form_field("category3")
-        self.assertEqual(res.count('class="radio"'), 5)
-        self.assertNotIn('class="checkbox"', res)
+        self.assertEqual(res.count('<div class="form-check">'), 5)
+        self.assertIn("<div><label>Audio</label>", res)
 
     def test_checkbox_select_multiple_with_optgroups(self):
         res = render_form_field("category4")
-        self.assertEqual(res.count('class="checkbox"'), 5)
-        self.assertNotIn('class="radio"', res)
+        self.assertEqual(res.count('<div class="form-check">'), 5)
+        self.assertIn("<div><label>Video</label>", res)
 
     def test_required_field(self):
         required_field = render_form_field("subject")
@@ -461,7 +471,7 @@ class FieldTest(TestCase):
         self.assertIn("test-required", rendered)
 
     def test_empty_permitted(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_form_field("subject", {"form": form})
         self.assertIn("required", res)
         form.empty_permitted = True
@@ -473,8 +483,10 @@ class FieldTest(TestCase):
             '{% bootstrap_field form.subject addon_before="$"  addon_after=".00" %}'
         )
         self.assertIn('class="input-group"', res)
-        self.assertIn('class="input-group-addon">$', res)
-        self.assertIn('class="input-group-addon">.00', res)
+        self.assertIn('<div class="input-group-prepend">', res)
+        self.assertIn('class="input-group-text">$', res)
+        self.assertIn('<div class="input-group-append">', res)
+        self.assertIn('class="input-group-text">.00', res)
 
     def test_size(self):
         def _test_size(param, klass):
@@ -487,14 +499,14 @@ class FieldTest(TestCase):
             res = render_template_with_form(
                 '{% bootstrap_field form.subject size="' + param + '" %}'
             )
-            self.assertNotIn("input-lg", res)
-            self.assertNotIn("input-sm", res)
-            self.assertNotIn("input-md", res)
+            self.assertNotIn("form-control-lg", res)
+            self.assertNotIn("form-control-sm", res)
+            self.assertNotIn("form-control-md", res)
 
-        _test_size("sm", "input-sm")
-        _test_size("small", "input-sm")
-        _test_size("lg", "input-lg")
-        _test_size("large", "input-lg")
+        _test_size("sm", "form-control-sm")
+        _test_size("small", "form-control-sm")
+        _test_size("lg", "form-control-lg")
+        _test_size("large", "form-control-lg")
         _test_size_medium("md")
         _test_size_medium("medium")
         _test_size_medium("")
@@ -508,17 +520,16 @@ class FieldTest(TestCase):
 class ComponentsTest(TestCase):
     def test_icon(self):
         res = render_template_with_form('{% bootstrap_icon "star" %}')
-        self.assertEqual(res.strip(), '<span class="glyphicon glyphicon-star"></span>')
+        self.assertEqual(res.strip(), '<span class="bi bi-star"></span>')
         res = render_template_with_form(
             '{% bootstrap_icon "star" title="alpha centauri" %}'
         )
-        self.assertIn(
-            res.strip(),
-            [
-                '<span class="glyphicon glyphicon-star" title="alpha centauri"></span>',
-                '<span title="alpha centauri" class="glyphicon glyphicon-star"></span>',
-            ],
+        self.assertEqual(
+            res.strip(), '<span class="bi bi-star" title="alpha centauri"></span>'
         )
+        with override_settings(BOOTSTRAP4={"icon_class": "fa fa-{icon}"}):
+            res = render_template_with_form('{% bootstrap_icon "star" %}')
+        self.assertEqual(res.strip(), '<span class="fa fa-star"></span>')
 
     def test_alert(self):
         res = render_template_with_form(
@@ -526,10 +537,9 @@ class ComponentsTest(TestCase):
         )
         self.assertEqual(
             res.strip(),
-            '<div class="alert alert-danger alert-dismissable">'
-            + '<button type="button" class="close" data-dismiss="alert" '
-            + 'aria-hidden="true">'
-            + "&times;</button>content</div>",
+            '<div class="alert alert-danger alert-dismissible fade show" role="alert">'
+            'content<button type="button" class="close" data-dismiss="alert" '
+            'aria-label="Close"><span aria-hidden="true">&times;</span></button></div>',
         )
 
 
@@ -558,10 +568,9 @@ class MessagesTest(TestCase):
             "{% bootstrap_messages messages %}", {"messages": messages}
         )
         expected = """
-    <div class="alert alert-warning alert-dismissable">
-        <button type="button" class="close" data-dismiss="alert"
-            aria-hidden="true">&#215;</button>
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
         hello
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>
 """
         self.assertEqual(re.sub(pattern, "", res), re.sub(pattern, "", expected))
@@ -571,10 +580,9 @@ class MessagesTest(TestCase):
             "{% bootstrap_messages messages %}", {"messages": messages}
         )
         expected = """
-    <div class="alert alert-danger alert-dismissable">
-        <button type="button" class="close" data-dismiss="alert"
-            aria-hidden="true">&#215;</button>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
         hello
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>
         """
         self.assertEqual(re.sub(pattern, "", res), re.sub(pattern, "", expected))
@@ -584,10 +592,9 @@ class MessagesTest(TestCase):
             "{% bootstrap_messages messages %}", {"messages": messages}
         )
         expected = """
-    <div class="alert alert-danger alert-dismissable">
-        <button type="button" class="close" data-dismiss="alert"
-            aria-hidden="true">&#215;</button>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
         hello
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>
         """
 
@@ -600,9 +607,9 @@ class MessagesTest(TestCase):
             "{% bootstrap_messages messages %}", {"messages": messages}
         )
         expected = """
-    <div class="alert alert-danger alert-dismissable">
-        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&#215;</button>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
         hello http://example.com
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>        """
         self.assertEqual(
             re.sub(pattern, "", res).replace('rel="nofollow"', ""),
@@ -614,10 +621,9 @@ class MessagesTest(TestCase):
             "{% bootstrap_messages messages %}", {"messages": messages}
         )
         expected = """
-    <div class="alert alert-danger alert-dismissable">
-        <button type="button" class="close" data-dismiss="alert"
-            aria-hidden="true">&#215;</button>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
         hello there
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>
         """
         self.assertEqual(re.sub(pattern, "", res), re.sub(pattern, "", expected))
@@ -669,14 +675,14 @@ class ButtonTest(TestCase):
 
 class ShowLabelTest(TestCase):
     def test_show_label(self):
-        form = TestForm()
+        form = SampleForm()
         res = render_template_with_form(
             "{% bootstrap_form form show_label=False %}", {"form": form}
         )
         self.assertIn("sr-only", res)
 
     def test_for_formset(self):
-        TestFormSet = formset_factory(TestForm, extra=1)
+        TestFormSet = formset_factory(SampleForm, extra=1)
         test_formset = TestFormSet()
         res = render_template_with_form(
             "{% bootstrap_formset formset show_label=False %}",
@@ -686,11 +692,11 @@ class ShowLabelTest(TestCase):
 
     def test_button_with_icon(self):
         res = render_template_with_form(
-            "{% bootstrap_button 'test' icon='info-sign' %}"
+            "{% bootstrap_button 'test' icon='info-circle' %}"
         )
         self.assertEqual(
             res.strip(),
-            '<button class="btn"><span class="glyphicon glyphicon-info-sign"></span> test</button>',
+            '<button class="btn"><span class="bi bi-info-circle"></span> test</button>',
         )
 
 
@@ -701,7 +707,7 @@ class PaginationTest(TestCase):
         return Paginator(range(num_items), per_page).page(number)
 
     def test_context_middle_page(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page())
         self.assertEqual(context["current_page"], 13)
@@ -713,7 +719,7 @@ class PaginationTest(TestCase):
         self.assertEqual(context["pages_forward"], 23)
 
     def test_context_short_paginator(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(num_items=30, number=1))
         self.assertIsNone(context["pages_back"])
@@ -721,14 +727,14 @@ class PaginationTest(TestCase):
         self.assertEqual(context["pages_shown"], [1, 2, 3])
 
     def test_context_last_page(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(number=25))
         self.assertIsNone(context["pages_forward"])
         self.assertEqual(context["last_page"], 25)
 
     def test_context_url_strips_page_parameter(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(
             self._page(), url="/items?page=3&q=x", extra="lang=en"
@@ -740,13 +746,13 @@ class PaginationTest(TestCase):
         self.assertTrue(url.endswith("&"))
 
     def test_context_extra_without_url(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(), extra="lang=en")
         self.assertEqual(context["bootstrap_pagination_url"], "?lang=en&")
 
     def test_context_sizes(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         small = get_pagination_context(self._page(), size="small")
         self.assertIn("pagination-sm", small["pagination_css_classes"])
@@ -754,7 +760,7 @@ class PaginationTest(TestCase):
         self.assertIn("pagination-lg", large["pagination_css_classes"])
 
     def test_context_invalid_pages_to_show(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         with self.assertRaises(ValueError):
             get_pagination_context(self._page(), pages_to_show=0)
@@ -765,8 +771,12 @@ class PaginationTest(TestCase):
             {"page": self._page()},
         )
         self.assertIn("pagination-lg", res)
-        self.assertIn("page=1", res)
-        self.assertIn('class="active"', res)
+        self.assertIn('href="/items?page=1"', res)
+        self.assertIn(
+            '<li class="page-item active" aria-current="page"><span class="page-link">13</span></li>',
+            res,
+        )
+        self.assertEqual(res.count('class="page-link"'), 15)
 
 
 class ButtonsTagTest(TestCase):
@@ -790,7 +800,7 @@ class ButtonsTagTest(TestCase):
 
     def test_button_sizes(self):
         res = render_template_with_form("{% bootstrap_button 'test' size='xs' %}")
-        self.assertIn("btn-xs", res)
+        self.assertIn("btn-sm", res)
         res = render_template_with_form("{% bootstrap_button 'test' size='large' %}")
         self.assertIn("btn-lg", res)
         res = render_template_with_form("{% bootstrap_button 'test' size='md' %}")
@@ -824,16 +834,16 @@ class ButtonsTagTest(TestCase):
 
 class ErrorsTagTest(TestCase):
     def test_form_errors_tag(self):
-        form = TestForm({"subject": ""})
+        form = SampleForm({"subject": ""})
         res = render_template_with_bootstrap(
             "{% bootstrap_form_errors form %}", {"form": form}
         )
         self.assertIn("non field errors styling", res)
 
     def test_form_errors_types(self):
-        from bs4.forms import render_form_errors
+        from django_bs4.forms import render_form_errors
 
-        form = TestForm({"subject": ""})
+        form = SampleForm({"subject": ""})
         all_errors = render_form_errors(form)
         field_errors = render_form_errors(form, type="fields")
         non_field_errors = render_form_errors(form, type="non_fields")
@@ -844,7 +854,7 @@ class ErrorsTagTest(TestCase):
         self.assertNotIn("This field is required.", non_field_errors)
 
     def test_formset_errors_tag(self):
-        TestFormSet = formset_factory(TestForm, min_num=1, validate_min=True)
+        TestFormSet = formset_factory(SampleForm, min_num=1, validate_min=True)
         formset = TestFormSet({"form-TOTAL_FORMS": "0", "form-INITIAL_FORMS": "0"})
         res = render_template_with_bootstrap(
             "{% bootstrap_formset_errors formset %}", {"formset": formset}
@@ -854,12 +864,12 @@ class ErrorsTagTest(TestCase):
 
 class MessageClassesTest(TestCase):
     def test_object_without_message_attributes(self):
-        from bs4.templatetags.bs4 import bootstrap_message_classes
+        from django_bs4.templatetags.bs4 import bootstrap_message_classes
 
         self.assertEqual(bootstrap_message_classes(object()), "")
 
     def test_unknown_level_defaults_to_danger(self):
-        from bs4.templatetags.bs4 import bootstrap_message_classes
+        from django_bs4.templatetags.bs4 import bootstrap_message_classes
 
         class FakeMessage:
             extra_tags = "custom"
@@ -872,7 +882,7 @@ class MessageClassesTest(TestCase):
 
 class UtilsExtraTest(TestCase):
     def test_handle_var(self):
-        from bs4.utils import handle_var
+        from django_bs4.utils import handle_var
 
         self.assertEqual(handle_var('"quoted"', {}), "quoted")
         self.assertEqual(handle_var("name", {"name": "resolved"}), "resolved")
@@ -881,12 +891,12 @@ class UtilsExtraTest(TestCase):
     def test_handle_var_variable_instance(self):
         from django.template import Variable
 
-        from bs4.utils import handle_var
+        from django_bs4.utils import handle_var
 
         self.assertEqual(handle_var(Variable("name"), {"name": 42}), 42)
 
     def test_render_link_tag(self):
-        from bs4.utils import render_link_tag
+        from django_bs4.utils import render_link_tag
 
         link = render_link_tag("//example.com/x.css", media="print")
         self.assertIn('href="//example.com/x.css"', link)
@@ -895,37 +905,37 @@ class UtilsExtraTest(TestCase):
         self.assertFalse(link.endswith("</link>"))
 
     def test_render_tag_without_close(self):
-        from bs4.utils import render_tag
+        from django_bs4.utils import render_tag
 
         self.assertEqual(render_tag("br", close=False), "<br>")
 
 
 class AlertTest(TestCase):
     def test_alert_default_type(self):
-        from bs4.components import render_alert
+        from django_bs4.components import render_alert
 
         res = render_alert("Watch out", alert_type=None, dismissable=False)
         self.assertIn("alert-info", res)
         self.assertNotIn("close", res)
 
     def test_icon_with_title(self):
-        from bs4.components import render_icon
+        from django_bs4.components import render_icon
 
         res = render_icon("star", title="Starred")
-        self.assertIn("glyphicon-star", res)
+        self.assertIn("bi-star", res)
         self.assertIn('title="Starred"', res)
 
 
 class RendererExtraTest(TestCase):
     def test_field_size_classes(self):
-        res = render_form_field("subject", {"form": TestForm()})
-        self.assertNotIn("input-sm", res)
+        res = render_form_field("subject", {"form": SampleForm()})
+        self.assertNotIn("form-control-sm", res)
         res = render_template_with_form("{% bootstrap_field form.subject size='sm' %}")
-        self.assertIn("input-sm", res)
+        self.assertIn("form-control-sm", res)
         res = render_template_with_form(
             "{% bootstrap_field form.subject size='large' %}"
         )
-        self.assertIn("input-lg", res)
+        self.assertIn("form-control-lg", res)
 
     def test_invalid_size_raises(self):
         with self.assertRaises(BootstrapError):
@@ -937,8 +947,22 @@ class RendererExtraTest(TestCase):
         )
         self.assertIn('disabled="disabled"', res)
 
+    def test_set_required_setting(self):
+        with override_settings(BOOTSTRAP4={"set_required": False}):
+            res = render_form_field("subject")
+        self.assertNotIn("required", res)
+
+    def test_set_disabled_setting(self):
+        with override_settings(BOOTSTRAP4={"set_disabled": True}):
+            res = render_template_with_form("{% bootstrap_form form %}")
+            self.assertIn('disabled="disabled"', res)
+            res = render_template_with_form(
+                "{% bootstrap_field form.subject set_disabled=False %}"
+            )
+            self.assertNotIn("disabled", res)
+
     def test_inline_layout_with_errors(self):
-        form = TestForm({"subject": ""})
+        form = SampleForm({"subject": ""})
         res = render_template_with_bootstrap(
             "{% bootstrap_form form layout='inline' %}", {"form": form}
         )
@@ -952,8 +976,8 @@ class RendererExtraTest(TestCase):
         res = render_template_with_bootstrap(
             "{% bootstrap_form form %}", {"form": DateForm()}
         )
-        self.assertIn("bootstrap3-multi-input", res)
-        self.assertIn("col-xs-4", res)
+        self.assertIn('<div class="row"><div class="col-4"><select', res)
+        self.assertEqual(res.count('<div class="col-4">'), 3)
 
     def test_clearable_file_input(self):
         class FileForm(forms.Form):
@@ -962,7 +986,8 @@ class RendererExtraTest(TestCase):
         res = render_template_with_bootstrap(
             "{% bootstrap_form form %}", {"form": FileForm()}
         )
-        self.assertIn("col-xs-12", res)
+        self.assertIn('class="form-control-file"', res)
+        self.assertNotIn('class="form-control"', res)
 
 
 class LabelTest(TestCase):
@@ -983,19 +1008,36 @@ class PaginationEdgeTest(TestCase):
         return Paginator(range(num_items), 10).page(number)
 
     def test_pages_back_clamped_to_one(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(250, 8))
         self.assertEqual(context["pages_back"], 1)
 
     def test_pages_forward_clamped_to_num_pages(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(200, 13))
         self.assertEqual(context["pages_forward"], 20)
 
+    def test_window_width_is_constant(self):
+        from django_bs4.templatetags.bs4 import get_pagination_context
+
+        for number in (1, 2, 13, 24, 25):
+            context = get_pagination_context(self._page(250, number))
+            self.assertEqual(len(context["pages_shown"]), 11, number)
+            self.assertIn(number, context["pages_shown"])
+        context = get_pagination_context(self._page(250, 25))
+        self.assertEqual(context["pages_shown"], list(range(15, 26)))
+        self.assertEqual(context["pages_back"], 10)
+
+    def test_url_strips_empty_page_parameter(self):
+        from django_bs4.templatetags.bs4 import get_pagination_context
+
+        context = get_pagination_context(self._page(250, 13), url="/items?page=&q=x")
+        self.assertEqual(context["bootstrap_pagination_url"], "/items?q=x&")
+
     def test_url_without_query_string(self):
-        from bs4.templatetags.bs4 import get_pagination_context
+        from django_bs4.templatetags.bs4 import get_pagination_context
 
         context = get_pagination_context(self._page(250, 13), url="/items")
         self.assertEqual(context["bootstrap_pagination_url"], "/items?")
@@ -1020,19 +1062,13 @@ class RequiredWidgetTest(TestCase):
         res = render_template_with_bootstrap(
             "{% bootstrap_form form %}", {"form": HashForm()}
         )
-        self.assertIn("form-control-static", res)
+        self.assertIn("form-control-plaintext", res)
 
     def test_set_placeholder_disabled(self):
-        from bs4 import bootstrap
-
-        old = bootstrap.BOOTSTRAP4["set_placeholder"]
-        bootstrap.BOOTSTRAP4["set_placeholder"] = False
-        try:
+        with override_settings(BOOTSTRAP4={"set_placeholder": False}):
             res = render_template_with_bootstrap(
-                "{% bootstrap_form form %}", {"form": TestFormWithoutRequiredClass()}
+                "{% bootstrap_form form %}", {"form": SampleFormWithoutRequiredClass()}
             )
-        finally:
-            bootstrap.BOOTSTRAP4["set_placeholder"] = old
         self.assertNotIn('placeholder="Sender', res)
 
 
@@ -1044,7 +1080,7 @@ class ButtonSizeSmallTest(TestCase):
 
 class UtilsCssClassTest(TestCase):
     def test_remove_css_class(self):
-        from bs4.utils import remove_css_class
+        from django_bs4.utils import remove_css_class
 
         self.assertEqual(remove_css_class("btn btn-primary", "btn-primary"), "btn")
         self.assertEqual(remove_css_class("btn", "missing"), "btn")
@@ -1058,7 +1094,7 @@ class ParseTokenTest(TestCase):
     def test_malformed_arguments(self):
         from django.template.base import TemplateSyntaxError
 
-        from bs4.utils import parse_token_contents
+        from django_bs4.utils import parse_token_contents
 
         class FakeToken:
             def split_contents(self):
@@ -1070,15 +1106,10 @@ class ParseTokenTest(TestCase):
 
 class SetRequiredSettingTest(TestCase):
     def test_set_required_disabled_globally(self):
-        from bs4 import bootstrap
-        from bs4.forms import is_widget_required_attribute
+        from django_bs4.forms import is_widget_required_attribute
 
         widget = forms.TextInput()
         widget.is_required = True
-        old = bootstrap.BOOTSTRAP4["set_required"]
-        bootstrap.BOOTSTRAP4["set_required"] = False
-        try:
+        with override_settings(BOOTSTRAP4={"set_required": False}):
             self.assertFalse(is_widget_required_attribute(widget))
-        finally:
-            bootstrap.BOOTSTRAP4["set_required"] = old
         self.assertTrue(is_widget_required_attribute(widget))
