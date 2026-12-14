@@ -258,6 +258,11 @@ class FieldRenderer(BaseRenderer):
         self.widget = field.field.widget
         self.is_multi_widget = isinstance(field.field.widget, MultiWidget)
         self.initial_attrs = self.widget.attrs.copy()
+        self.initial_subwidget_attrs = (
+            [w.attrs.copy() for w in self.widget.widgets]
+            if self.is_multi_widget
+            else []
+        )
         self.field_help = (
             text_value(mark_safe(field.help_text))
             if self.show_help and field.help_text
@@ -273,10 +278,10 @@ class FieldRenderer(BaseRenderer):
             self.placeholder = ""
 
         self.addon_before = kwargs.get(
-            "addon_before", self.initial_attrs.pop("addon_before", "")
+            "addon_before", self.initial_attrs.get("addon_before", "")
         )
         self.addon_after = kwargs.get(
-            "addon_after", self.initial_attrs.pop("addon_after", "")
+            "addon_after", self.initial_attrs.get("addon_after", "")
         )
 
         # Set on the Django form or in BOOTSTRAP4, and can be overridden in
@@ -313,8 +318,14 @@ class FieldRenderer(BaseRenderer):
             self.required_css_class = ""
 
     def restore_widget_attrs(self):
-        self.widget.attrs = self.initial_attrs
-        # Undo any per-render override of ``use_required_attribute``.
+        self.widget.attrs = self.initial_attrs.copy()
+        for widget, attrs in zip(
+            self.widget.widgets if self.is_multi_widget else [],
+            self.initial_subwidget_attrs,
+            strict=True,
+        ):
+            widget.attrs = attrs.copy()
+            widget.__dict__.pop("use_required_attribute", None)
         self.widget.__dict__.pop("use_required_attribute", None)
 
     def get_validation_class(self):
@@ -365,9 +376,10 @@ class FieldRenderer(BaseRenderer):
             if is_widget_required_attribute(widget):
                 widget.attrs["required"] = "required"
         else:
-            # Django adds the HTML5 ``required`` attribute to required
-            # fields by itself, so it has to be switched off on the widget.
+            # Django adds the HTML5 required attribute by itself. It asks the
+            # outer widget, so a MultiWidget needs this on itself as well.
             widget.use_required_attribute = lambda initial: False
+            self.widget.use_required_attribute = lambda initial: False
 
     def add_disabled_attrs(self, widget=None):
         if widget is None:
@@ -376,6 +388,9 @@ class FieldRenderer(BaseRenderer):
             widget.attrs["disabled"] = "disabled"
 
     def add_widget_attrs(self):
+        # Addons are options for this renderer, not HTML attributes.
+        self.widget.attrs.pop("addon_before", None)
+        self.widget.attrs.pop("addon_after", None)
         if self.is_multi_widget:
             widgets = self.widget.widgets
         else:

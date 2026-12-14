@@ -174,3 +174,37 @@ def test_pagination_markup(number, first_disabled, last_disabled):
     assert ("disabled" in classes(items[-1])) is last_disabled
     active = soup.find("li", class_="active")
     assert active.text.strip() == str(number)
+
+
+class AddonForm(forms.Form):
+    price = forms.CharField(
+        widget=forms.TextInput(attrs={"addon_before": "$", "addon_after": ".00"})
+    )
+    when = forms.SplitDateTimeField()
+
+
+def test_addon_attrs_are_not_rendered_as_html_attributes():
+    soup = render("{% bootstrap_field form.price %}", form=AddonForm())
+    field = soup.find("input")
+    assert "addon_before" not in field.attrs
+    assert "addon_after" not in field.attrs
+
+
+def test_rendering_a_field_twice_gives_the_same_markup():
+    form = AddonForm()
+    first = render("{% bootstrap_field form.price %}", form=form)
+    second = render("{% bootstrap_field form.price %}", form=form)
+    assert first == second
+    assert second.find("div", class_="input-group-prepend") is not None
+    render('{% bootstrap_field form.when size="sm" %}', form=form)
+    soup = render("{% bootstrap_field form.when %}", form=form)
+    for field in soup.find_all("input"):
+        assert "form-control-sm" not in classes(field)
+
+
+def test_set_required_false_on_multiwidget():
+    form = AddonForm()
+    soup = render("{% bootstrap_field form.when set_required=False %}", form=form)
+    assert all("required" not in field.attrs for field in soup.find_all("input"))
+    soup = render("{% bootstrap_field form.when %}", form=form)
+    assert all("required" in field.attrs for field in soup.find_all("input"))
