@@ -1,6 +1,6 @@
 import re
 
-from django.contrib.auth.forms import ReadOnlyPasswordHashWidget
+from django.apps import apps
 from django.forms import (
     BaseForm,
     BoundField,
@@ -31,6 +31,15 @@ from .forms import (
 )
 from .text import text_value
 from .utils import add_css_class, remove_css_class, render_template_file
+
+
+def is_password_hash_widget(widget):
+    # Imported lazily: django.contrib.auth.forms needs the auth app installed.
+    if not apps.is_installed("django.contrib.auth"):
+        return False
+    from django.contrib.auth.forms import ReadOnlyPasswordHashWidget
+
+    return isinstance(widget, ReadOnlyPasswordHashWidget)
 
 
 class BaseRenderer:
@@ -319,7 +328,7 @@ class FieldRenderer(BaseRenderer):
         if widget is None:
             widget = self.widget
         classes = widget.attrs.get("class", "")
-        if isinstance(widget, ReadOnlyPasswordHashWidget):
+        if is_password_hash_widget(widget):
             widget.attrs["class"] = add_css_class(
                 classes, "form-control-plaintext", prepend=True
             )

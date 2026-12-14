@@ -1,4 +1,3 @@
-from django.contrib.admin.widgets import AdminFileWidget
 from django.forms import (
     CheckboxSelectMultiple,
     FileInput,
@@ -176,7 +175,6 @@ def is_widget_required_attribute(widget):
     if isinstance(
         widget,
         (
-            AdminFileWidget,
             HiddenInput,
             FileInput,
             CheckboxInput,
