@@ -947,6 +947,20 @@ class RendererExtraTest(TestCase):
         )
         self.assertIn('disabled="disabled"', res)
 
+    def test_set_required_setting(self):
+        with override_settings(BOOTSTRAP4={"set_required": False}):
+            res = render_form_field("subject")
+        self.assertNotIn("required", res)
+
+    def test_set_disabled_setting(self):
+        with override_settings(BOOTSTRAP4={"set_disabled": True}):
+            res = render_template_with_form("{% bootstrap_form form %}")
+            self.assertIn('disabled="disabled"', res)
+            res = render_template_with_form(
+                "{% bootstrap_field form.subject set_disabled=False %}"
+            )
+            self.assertNotIn("disabled", res)
+
     def test_inline_layout_with_errors(self):
         form = SampleForm({"subject": ""})
         res = render_template_with_bootstrap(

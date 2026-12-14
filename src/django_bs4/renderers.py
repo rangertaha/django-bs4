@@ -47,8 +47,12 @@ class BaseRenderer:
         self.show_help = kwargs.get("show_help", True)
         self.show_label = kwargs.get("show_label", True)
         self.exclude = kwargs.get("exclude", "")
-        self.set_required = kwargs.get("set_required", True)
-        self.set_disabled = kwargs.get("set_disabled", False)
+        self.set_required = kwargs.get(
+            "set_required", get_bootstrap_setting("set_required")
+        )
+        self.set_disabled = kwargs.get(
+            "set_disabled", get_bootstrap_setting("set_disabled")
+        )
         self.size = self.parse_size(kwargs.get("size", ""))
         self.horizontal_label_class = kwargs.get(
             "horizontal_label_class", get_bootstrap_setting("horizontal_label_class")
@@ -301,8 +305,6 @@ class FieldRenderer(BaseRenderer):
         if self.field.form.empty_permitted:
             self.set_required = False
             self.required_css_class = ""
-
-        self.set_disabled = kwargs.get("set_disabled", False)
 
     def restore_widget_attrs(self):
         self.widget.attrs = self.initial_attrs
