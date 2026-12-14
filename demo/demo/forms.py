@@ -1,96 +1,23 @@
 from django import forms
-from django.utils.translation import gettext as _
 
-RADIO_CHOICES = (
-    ("1", "Radio 1"),
-    ("2", "Radio 2"),
-)
-
-MEDIA_CHOICES = (
-    (
-        "Audio",
-        (
-            ("vinyl", "Vinyl"),
-            ("cd", "CD"),
-        ),
-    ),
-    (
-        "Video",
-        (
-            ("vhs", "VHS Tape"),
-            ("dvd", "DVD"),
-        ),
-    ),
-    ("unknown", "Unknown"),
-)
-STATUS_CHOICES = (
-    (1, _("Not relevant")),
-    (2, _("Review")),
-    (3, _("Maybe relevant")),
-    (4, _("Relevant")),
-    (5, _("Leading candidate")),
-)
-RELEVANCE_CHOICES = ((1, _("Unread")), (2, _("Read")))
+COLOR_CHOICES = [("blue", "Blue"), ("green", "Green"), ("black", "Black")]
 
 
-"""
-class FormControlForm(forms.Form):
-    subject = forms.CharField(max_length=100)
-    message = forms.CharField(widget=forms.Textarea)
-    sender = forms.EmailField()
-    cc_myself = forms.BooleanField(required=False)
-
-
-class CViewerForm(forms.Form):
-    status = forms.ChoiceField(choices = STATUS_CHOICES, label="", initial='', widget=forms.Select(), required=True)
-    relevance = forms.ChoiceField(choices = RELEVANCE_CHOICES, required=True)
-
-"""
-BIRTH_YEAR_CHOICES = ("1980", "1981", "1982")
-FAVORITE_COLORS_CHOICES = (
-    ("blue", "Blue"),
-    ("green", "Green"),
-    ("black", "Black"),
-)
-CHOICES = (
-    (
-        "1",
-        "First",
-    ),
-    (
-        "2",
-        "Second",
-    ),
-)
-
-
-class FormControlForm(forms.Form):
-    email = forms.EmailField(label="Email address", required=True)
-    password = forms.CharField(widget=forms.PasswordInput())
-    input = forms.CharField(label="Text input", max_length=100)
-    number = forms.IntegerField(label="Select number", max_value=100)
-    multi_select = forms.IntegerField(label="Select multiple numbers", max_value=100)
-
-    """
-    select = forms.
-    multi_select
-    boolean
-    date = forms.DateField()
-    image = forms.ImageField()
-    text = forms.FileField(required=False)
-    """
-
-    birth_year = forms.DateField(
-        widget=forms.SelectDateWidget(years=BIRTH_YEAR_CHOICES)
+class ContactForm(forms.Form):
+    name = forms.CharField(max_length=100)
+    email = forms.EmailField(help_text="We'll never share your email.")
+    password = forms.CharField(widget=forms.PasswordInput)
+    price = forms.DecimalField(
+        widget=forms.TextInput(attrs={"addon_before": "$", "addon_after": ".00"})
     )
-    favorite_colors = forms.MultipleChoiceField(
+    birthday = forms.DateField(
         required=False,
-        widget=forms.CheckboxSelectMultiple,
-        choices=FAVORITE_COLORS_CHOICES,
+        widget=forms.SelectDateWidget(years=range(1980, 2011)),
     )
-
-    forms.ChoiceField(widget=forms.RadioSelect, choices=CHOICES)
-
-    url = forms.URLField()
-
-    comment = forms.CharField(widget=forms.TextInput(attrs={"size": "40"}))
+    color = forms.ChoiceField(choices=COLOR_CHOICES, widget=forms.RadioSelect)
+    colors = forms.MultipleChoiceField(
+        required=False, choices=COLOR_CHOICES, widget=forms.CheckboxSelectMultiple
+    )
+    message = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}))
+    attachment = forms.FileField(required=False)
+    subscribe = forms.BooleanField(required=False, label="Send me updates")
