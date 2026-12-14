@@ -6,7 +6,6 @@ from django.forms import (
     BoundField,
     CheckboxInput,
     CheckboxSelectMultiple,
-    ClearableFileInput,
     DateInput,
     FileInput,
     MultiWidget,
@@ -31,7 +30,7 @@ from .forms import (
     render_label,
 )
 from .text import text_value
-from .utils import add_css_class, render_template_file
+from .utils import add_css_class, remove_css_class, render_template_file
 
 
 class BaseRenderer:
@@ -73,7 +72,7 @@ class BaseRenderer:
             f'Invalid value "{size}" for parameter "size" (expected "sm", "md", "lg" or "").'
         )
 
-    def get_size_class(self, prefix="input"):
+    def get_size_class(self, prefix="form-control"):
         if self.size == "small":
             return prefix + "-sm"
         if self.size == "large":
@@ -233,12 +232,10 @@ class FieldRenderer(BaseRenderer):
     Default field renderer
     """
 
-    # These widgets will not be wrapped in a form-control class
-    WIDGETS_NO_FORM_CONTROL = (
+    WIDGETS_FORM_CHECK = (
         CheckboxInput,
         RadioSelect,
         CheckboxSelectMultiple,
-        FileInput,
     )
 
     def __init__(self, field, *args, **kwargs):
@@ -273,8 +270,8 @@ class FieldRenderer(BaseRenderer):
             "addon_after", self.initial_attrs.pop("addon_after", "")
         )
 
-        # These are set in Django or in the global BOOTSTRAP3 settings, and
-        # they can be overwritten in the template
+        # Set on the Django form or in BOOTSTRAP4, and can be overridden in
+        # the template.
         error_css_class = kwargs.get("error_css_class", None)
         required_css_class = kwargs.get("required_css_class", None)
         bound_css_class = kwargs.get("bound_css_class", None)
@@ -311,17 +308,30 @@ class FieldRenderer(BaseRenderer):
         # Undo any per-render override of ``use_required_attribute``.
         self.widget.__dict__.pop("use_required_attribute", None)
 
+    def get_validation_class(self):
+        if self.field_errors:
+            return "is-invalid"
+        if self.field.form.is_bound and get_bootstrap_setting("set_valid"):
+            return "is-valid"
+        return ""
+
     def add_class_attrs(self, widget=None):
         if widget is None:
             widget = self.widget
         classes = widget.attrs.get("class", "")
         if isinstance(widget, ReadOnlyPasswordHashWidget):
-            # Render this is a static control
-            classes = add_css_class(classes, "form-control-static", prepend=True)
-        elif not isinstance(widget, self.WIDGETS_NO_FORM_CONTROL):
+            widget.attrs["class"] = add_css_class(
+                classes, "form-control-plaintext", prepend=True
+            )
+            return
+        if isinstance(widget, self.WIDGETS_FORM_CHECK):
+            classes = add_css_class(classes, "form-check-input", prepend=True)
+        elif isinstance(widget, FileInput):
+            classes = add_css_class(classes, "form-control-file", prepend=True)
+        else:
             classes = add_css_class(classes, "form-control", prepend=True)
-            # For these widget types, add the size class here
             classes = add_css_class(classes, self.get_size_class())
+        classes = add_css_class(classes, self.get_validation_class())
         widget.attrs["class"] = classes
 
     def add_placeholder_attrs(self, widget=None):
@@ -329,7 +339,6 @@ class FieldRenderer(BaseRenderer):
             widget = self.widget
         placeholder = widget.attrs.get("placeholder", self.placeholder)
         if placeholder and is_widget_with_placeholder(widget):
-            # TODO: Should this be stripped and/or escaped?
             widget.attrs["placeholder"] = placeholder
 
     def add_help_attrs(self, widget=None):
@@ -347,9 +356,8 @@ class FieldRenderer(BaseRenderer):
             if is_widget_required_attribute(widget):
                 widget.attrs["required"] = "required"
         else:
-            # Modern Django adds the HTML5 ``required`` attribute
-            # automatically for required fields. Suppress it when the
-            # caller opted out via ``set_required=False``.
+            # Django adds the HTML5 ``required`` attribute to required
+            # fields by itself, so it has to be switched off on the widget.
             widget.use_required_attribute = lambda initial: False
 
     def add_disabled_attrs(self, widget=None):
@@ -371,78 +379,60 @@ class FieldRenderer(BaseRenderer):
             self.add_disabled_attrs(widget)
 
     def list_to_class(self, html, klass):
-        classes = add_css_class(klass, self.get_size_class())
-        mapping = [
-            ("<ul", "<div"),
-            ("</ul>", "</div>"),
-            ("<li", f'<div class="{classes}"'),
-            ("</li>", "</div>"),
-        ]
-        for k, v in mapping:
-            html = html.replace(k, v)
-        # Django >= 4 renders multiple-input widgets with plain ``<div>``
-        # wrappers instead of ``<ul>``/``<li>`` lists. Add the class to each
-        # option wrapper (a bare ``<div>`` directly followed by an option
-        # ``<label>``/``<input>``), leaving optgroup wrappers untouched.
+        # Django also puts the widget's class on the outer <div>, where the
+        # form-check-input and validation classes don't belong.
+        def clean_outer_class(match):
+            classes = remove_css_class(
+                match.group(2), "form-check-input is-invalid is-valid"
+            )
+            attr = f' class="{classes}"' if classes else ""
+            return f"{match.group(1)}{attr}"
+
         html = re.sub(
-            r"<div>(?=\s*(?:<label[^>]*>)?\s*<input)",
-            f'<div class="{classes}">',
+            r'^(\s*<div[^>]*?) class="([^"]*)"', clean_outer_class, html, count=1
+        )
+        # Each choice is <div><label for=..><input ..> text</label></div>.
+        # Optgroup wrappers (<div><label>Group</label>...) are left alone.
+        html = re.sub(
+            r"<div>(?=\s*<label[^>]*>\s*<input)",
+            f'<div class="{klass}">',
             html,
         )
-        return html
-
-    def put_inside_label(self, html):
-        content = f"{html} {self.field.label}"
-        return render_label(
-            content=mark_safe(content),
-            label_for=self.field.id_for_label,
-            label_title=escape(strip_tags(self.field_help)),
+        # Bootstrap's validation styles need the label after the input, not
+        # around it.
+        return re.sub(
+            r"<label([^>]*)>\s*(<input[^>]*>)\s*(.*?)\s*</label>",
+            r'\2<label class="form-check-label"\1>\3</label>',
+            html,
+            flags=re.DOTALL,
         )
 
+    def add_check_label(self, html):
+        label = render_label(
+            content=self.field.label,
+            label_for=self.field.id_for_label,
+            label_class="form-check-label",
+            label_title=escape(strip_tags(self.field_help)),
+        )
+        return f"{html}{label}"
+
     def fix_date_select_input(self, html):
-        div1 = '<div class="col-xs-4">'
-        div2 = "</div>"
-        html = html.replace("<select", div1 + "<select")
-        html = html.replace("</select>", "</select>" + div2)
-        return '<div class="row bootstrap3-multi-input">' + html + "</div>"
-
-    def fix_clearable_file_input(self, html):
-        """
-        Fix a clearable file input
-        TODO: This needs improvement
-
-        Currently Django returns
-        Currently:
-        <a href="dummy.txt">dummy.txt</a>
-        <input id="file4-clear_id" name="file4-clear" type="checkbox" />
-        <label for="file4-clear_id">Clear</label><br />
-        Change: <input id="id_file4" name="file4" type="file" />
-        <span class=help-block></span>
-        </div>
-
-        """
-        # TODO This needs improvement
-        return f'<div class="row bootstrap3-multi-input"><div class="col-xs-12">{html}</div></div>'
+        html = html.replace("<select", '<div class="col-4"><select')
+        html = html.replace("</select>", "</select></div>")
+        return f'<div class="row">{html}</div>'
 
     def post_widget_render(self, html):
-        # ``CheckboxSelectMultiple`` subclasses ``RadioSelect``, so the more
-        # specific class must be checked first.
-        if isinstance(self.widget, CheckboxSelectMultiple):
-            html = self.list_to_class(html, "checkbox")
-        elif isinstance(self.widget, RadioSelect):
-            html = self.list_to_class(html, "radio")
+        if isinstance(self.widget, RadioSelect):
+            html = self.list_to_class(html, "form-check")
         elif isinstance(self.widget, SelectDateWidget):
             html = self.fix_date_select_input(html)
-        elif isinstance(self.widget, ClearableFileInput):
-            html = self.fix_clearable_file_input(html)
         elif isinstance(self.widget, CheckboxInput):
-            html = self.put_inside_label(html)
+            html = self.add_check_label(html)
         return html
 
     def wrap_widget(self, html):
         if isinstance(self.widget, CheckboxInput):
-            checkbox_class = add_css_class("checkbox", self.get_size_class())
-            html = f'<div class="{checkbox_class}">{html}</div>'
+            html = f'<div class="form-check">{html}</div>'
         return html
 
     def make_input_group(self, html):
@@ -450,33 +440,32 @@ class FieldRenderer(BaseRenderer):
             self.widget, (TextInput, DateInput, Select)
         ):
             before = (
-                f'<span class="input-group-addon">{self.addon_before}</span>'
+                '<div class="input-group-prepend">'
+                f'<span class="input-group-text">{self.addon_before}</span></div>'
                 if self.addon_before
                 else ""
             )
             after = (
-                f'<span class="input-group-addon">{self.addon_after}</span>'
+                '<div class="input-group-append">'
+                f'<span class="input-group-text">{self.addon_after}</span></div>'
                 if self.addon_after
                 else ""
             )
-            html = f'<div class="input-group">{before}{html}{after}</div>'
+            classes = add_css_class("input-group", self.get_size_class("input-group"))
+            html = f'<div class="{classes}">{before}{html}{after}</div>'
         return html
 
     def append_to_field(self, html):
-        help_text_and_errors = []
-        if self.field_help:
-            help_text_and_errors.append(self.field_help)
-        help_text_and_errors += self.field_errors
-        if help_text_and_errors:
-            help_html = render_template_file(
+        if self.field_help or self.field_errors:
+            html += render_template_file(
                 "bs4/field_help_text_and_errors.html",
                 context={
                     "field": self.field,
-                    "help_text_and_errors": help_text_and_errors,
+                    "help_text": self.field_help,
+                    "errors": self.field_errors,
                     "layout": self.layout,
                 },
             )
-            html += f'<span class="help-block">{help_html}</span>'
         return html
 
     def get_field_class(self):
@@ -492,13 +481,17 @@ class FieldRenderer(BaseRenderer):
         return html
 
     def get_label_class(self):
-        label_class = self.label_class
-        if not label_class and self.layout == "horizontal":
-            label_class = self.horizontal_label_class
-        label_class = text_value(label_class)
+        label_class = text_value(self.label_class)
+        if self.layout == "horizontal":
+            if not label_class:
+                label_class = self.horizontal_label_class
+            label_class = add_css_class(
+                label_class, self.get_size_class("col-form-label")
+            )
+            label_class = add_css_class(label_class, "col-form-label", prepend=True)
         if not self.show_label:
             label_class = add_css_class(label_class, "sr-only")
-        return add_css_class(label_class, "control-label")
+        return label_class
 
     def get_label(self):
         if isinstance(self.widget, CheckboxInput):
@@ -528,14 +521,10 @@ class FieldRenderer(BaseRenderer):
             form_group_class = add_css_class(form_group_class, self.error_css_class)
         if self.field.field.required and self.required_css_class:
             form_group_class = add_css_class(form_group_class, self.required_css_class)
-        if self.field_errors:
-            form_group_class = add_css_class(form_group_class, "has-error")
-        elif self.field.form.is_bound:
+        if self.field.form.is_bound and not self.field_errors:
             form_group_class = add_css_class(form_group_class, self.success_css_class)
         if self.layout == "horizontal":
-            form_group_class = add_css_class(
-                form_group_class, self.get_size_class(prefix="form-group")
-            )
+            form_group_class = add_css_class(form_group_class, "row")
         return form_group_class
 
     def wrap_label_and_field(self, html):

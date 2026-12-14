@@ -1,33 +1,33 @@
 {% with bootstrap_pagination_url=bootstrap_pagination_url|default:"?" %}
-
+<nav aria-label="Page navigation">
     <ul class="{{ pagination_css_classes }}">
-
-        <li class="prev{% if current_page == 1 %} disabled{% endif %}">
-            <a href="{% if current_page == 1 %}#{% else %}{{ bootstrap_pagination_url }}{{ parameter_name }}=1{% endif %}">&laquo;</a>
-        </li>
+        {% if current_page == 1 %}
+            <li class="page-item disabled"><a class="page-link" href="#" tabindex="-1" aria-disabled="true">&laquo;</a></li>
+        {% else %}
+            <li class="page-item"><a class="page-link" href="{{ bootstrap_pagination_url }}{{ parameter_name }}=1" aria-label="First">&laquo;</a></li>
+        {% endif %}
 
         {% if pages_back %}
-            <li>
-                <a href="{{ bootstrap_pagination_url }}{{ parameter_name }}={{ pages_back }}">&hellip;</a>
-            </li>
+            <li class="page-item"><a class="page-link" href="{{ bootstrap_pagination_url }}{{ parameter_name }}={{ pages_back }}">&hellip;</a></li>
         {% endif %}
 
         {% for p in pages_shown %}
-            <li{% if current_page == p %} class="active"{% endif %}>
-                <a href="{% if current_page == p %}#{% else %}{{ bootstrap_pagination_url }}{{ parameter_name }}={{ p }}{% endif %}">{{ p }}</a>
-            </li>
+            {% if current_page == p %}
+                <li class="page-item active" aria-current="page"><span class="page-link">{{ p }}</span></li>
+            {% else %}
+                <li class="page-item"><a class="page-link" href="{{ bootstrap_pagination_url }}{{ parameter_name }}={{ p }}">{{ p }}</a></li>
+            {% endif %}
         {% endfor %}
 
         {% if pages_forward %}
-            <li>
-                <a href="{{ bootstrap_pagination_url }}{{ parameter_name }}={{ pages_forward }}">&hellip;</a>
-            </li>
+            <li class="page-item"><a class="page-link" href="{{ bootstrap_pagination_url }}{{ parameter_name }}={{ pages_forward }}">&hellip;</a></li>
         {% endif %}
 
-        <li class="last{% if current_page == num_pages %} disabled{% endif %}">
-            <a href="{% if current_page == num_pages %}#{% else %}{{ bootstrap_pagination_url }}{{ parameter_name }}={{ num_pages }}{% endif %}">&raquo;</a>
-        </li>
-
+        {% if current_page == num_pages %}
+            <li class="page-item disabled"><a class="page-link" href="#" tabindex="-1" aria-disabled="true">&raquo;</a></li>
+        {% else %}
+            <li class="page-item"><a class="page-link" href="{{ bootstrap_pagination_url }}{{ parameter_name }}={{ num_pages }}" aria-label="Last">&raquo;</a></li>
+        {% endif %}
     </ul>
-
+</nav>
 {% endwith %}

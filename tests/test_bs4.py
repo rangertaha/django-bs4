@@ -209,17 +209,14 @@ class SettingsTest(TestCase):
         res = render_template_with_form("{% bootstrap_javascript %}")
         self.assertEqual(
             res.strip(),
-            '<script src="//cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>',
+            '<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>',
         )
 
     def test_bootstrap_css_tag(self):
         res = render_template_with_form("{% bootstrap_css %}")
-        self.assertIn(
+        self.assertEqual(
             res.strip(),
-            [
-                '<link rel="stylesheet" href="//cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">',
-                '<link href="//cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" rel="stylesheet">',
-            ],
+            '<link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" rel="stylesheet">',
         )
 
     def test_settings_filter(self):
@@ -301,10 +298,14 @@ class FormTest(TestCase):
         form = SampleForm()
         res = render_form(form)
         self.assertIn(
-            '<div class="input-group"><span class="input-group-addon">before</span><input',
+            '<div class="input-group"><div class="input-group-prepend">'
+            '<span class="input-group-text">before</span></div><input',
             res,
         )
-        self.assertIn('><span class="input-group-addon">after</span></div>', res)
+        self.assertIn(
+            '<div class="input-group-append"><span class="input-group-text">after</span></div></div>',
+            res,
+        )
 
     def test_exclude(self):
         form = SampleForm()
@@ -424,30 +425,29 @@ class FieldTest(TestCase):
 
     def test_radio_select(self):
         res = render_form_field("category1")
-        self.assertIn('class="radio"', res)
-        self.assertNotIn('class="checkbox"', res)
         # One wrapper per option (RADIO_CHOICES has two options).
-        self.assertEqual(res.count('class="radio"'), 2)
+        self.assertEqual(res.count('<div class="form-check">'), 2)
+        self.assertEqual(res.count('<label class="form-check-label"'), 2)
+        self.assertEqual(res.count('class="form-check-input"'), 2)
+        self.assertIn('<div id="id_category1">', res)
 
     def test_checkbox_select_multiple(self):
-        # CheckboxSelectMultiple subclasses RadioSelect, so it must be
-        # matched before RadioSelect to get the checkbox class.
         res = render_form_field("category2")
-        self.assertIn('class="checkbox"', res)
-        self.assertNotIn('class="radio"', res)
-        self.assertEqual(res.count('class="checkbox"'), 2)
+        self.assertIn('type="checkbox"', res)
+        self.assertEqual(res.count('<div class="form-check">'), 2)
+        self.assertEqual(res.count('class="form-check-input"'), 2)
 
     def test_radio_select_with_optgroups(self):
         # MEDIA_CHOICES has five options across optgroups; each option
         # wrapper gets the class, the optgroup wrappers do not.
         res = render_form_field("category3")
-        self.assertEqual(res.count('class="radio"'), 5)
-        self.assertNotIn('class="checkbox"', res)
+        self.assertEqual(res.count('<div class="form-check">'), 5)
+        self.assertIn("<div><label>Audio</label>", res)
 
     def test_checkbox_select_multiple_with_optgroups(self):
         res = render_form_field("category4")
-        self.assertEqual(res.count('class="checkbox"'), 5)
-        self.assertNotIn('class="radio"', res)
+        self.assertEqual(res.count('<div class="form-check">'), 5)
+        self.assertIn("<div><label>Video</label>", res)
 
     def test_required_field(self):
         required_field = render_form_field("subject")
@@ -483,8 +483,10 @@ class FieldTest(TestCase):
             '{% bootstrap_field form.subject addon_before="$"  addon_after=".00" %}'
         )
         self.assertIn('class="input-group"', res)
-        self.assertIn('class="input-group-addon">$', res)
-        self.assertIn('class="input-group-addon">.00', res)
+        self.assertIn('<div class="input-group-prepend">', res)
+        self.assertIn('class="input-group-text">$', res)
+        self.assertIn('<div class="input-group-append">', res)
+        self.assertIn('class="input-group-text">.00', res)
 
     def test_size(self):
         def _test_size(param, klass):
@@ -497,14 +499,14 @@ class FieldTest(TestCase):
             res = render_template_with_form(
                 '{% bootstrap_field form.subject size="' + param + '" %}'
             )
-            self.assertNotIn("input-lg", res)
-            self.assertNotIn("input-sm", res)
-            self.assertNotIn("input-md", res)
+            self.assertNotIn("form-control-lg", res)
+            self.assertNotIn("form-control-sm", res)
+            self.assertNotIn("form-control-md", res)
 
-        _test_size("sm", "input-sm")
-        _test_size("small", "input-sm")
-        _test_size("lg", "input-lg")
-        _test_size("large", "input-lg")
+        _test_size("sm", "form-control-sm")
+        _test_size("small", "form-control-sm")
+        _test_size("lg", "form-control-lg")
+        _test_size("large", "form-control-lg")
         _test_size_medium("md")
         _test_size_medium("medium")
         _test_size_medium("")
@@ -518,17 +520,16 @@ class FieldTest(TestCase):
 class ComponentsTest(TestCase):
     def test_icon(self):
         res = render_template_with_form('{% bootstrap_icon "star" %}')
-        self.assertEqual(res.strip(), '<span class="glyphicon glyphicon-star"></span>')
+        self.assertEqual(res.strip(), '<span class="bi bi-star"></span>')
         res = render_template_with_form(
             '{% bootstrap_icon "star" title="alpha centauri" %}'
         )
-        self.assertIn(
-            res.strip(),
-            [
-                '<span class="glyphicon glyphicon-star" title="alpha centauri"></span>',
-                '<span title="alpha centauri" class="glyphicon glyphicon-star"></span>',
-            ],
+        self.assertEqual(
+            res.strip(), '<span class="bi bi-star" title="alpha centauri"></span>'
         )
+        with override_settings(BOOTSTRAP4={"icon_class": "fa fa-{icon}"}):
+            res = render_template_with_form('{% bootstrap_icon "star" %}')
+        self.assertEqual(res.strip(), '<span class="fa fa-star"></span>')
 
     def test_alert(self):
         res = render_template_with_form(
@@ -536,10 +537,9 @@ class ComponentsTest(TestCase):
         )
         self.assertEqual(
             res.strip(),
-            '<div class="alert alert-danger alert-dismissable">'
-            + '<button type="button" class="close" data-dismiss="alert" '
-            + 'aria-hidden="true">'
-            + "&times;</button>content</div>",
+            '<div class="alert alert-danger alert-dismissible fade show" role="alert">'
+            'content<button type="button" class="close" data-dismiss="alert" '
+            'aria-label="Close"><span aria-hidden="true">&times;</span></button></div>',
         )
 
 
@@ -568,10 +568,9 @@ class MessagesTest(TestCase):
             "{% bootstrap_messages messages %}", {"messages": messages}
         )
         expected = """
-    <div class="alert alert-warning alert-dismissable">
-        <button type="button" class="close" data-dismiss="alert"
-            aria-hidden="true">&#215;</button>
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
         hello
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>
 """
         self.assertEqual(re.sub(pattern, "", res), re.sub(pattern, "", expected))
@@ -581,10 +580,9 @@ class MessagesTest(TestCase):
             "{% bootstrap_messages messages %}", {"messages": messages}
         )
         expected = """
-    <div class="alert alert-danger alert-dismissable">
-        <button type="button" class="close" data-dismiss="alert"
-            aria-hidden="true">&#215;</button>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
         hello
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>
         """
         self.assertEqual(re.sub(pattern, "", res), re.sub(pattern, "", expected))
@@ -594,10 +592,9 @@ class MessagesTest(TestCase):
             "{% bootstrap_messages messages %}", {"messages": messages}
         )
         expected = """
-    <div class="alert alert-danger alert-dismissable">
-        <button type="button" class="close" data-dismiss="alert"
-            aria-hidden="true">&#215;</button>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
         hello
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>
         """
 
@@ -610,9 +607,9 @@ class MessagesTest(TestCase):
             "{% bootstrap_messages messages %}", {"messages": messages}
         )
         expected = """
-    <div class="alert alert-danger alert-dismissable">
-        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&#215;</button>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
         hello http://example.com
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>        """
         self.assertEqual(
             re.sub(pattern, "", res).replace('rel="nofollow"', ""),
@@ -624,10 +621,9 @@ class MessagesTest(TestCase):
             "{% bootstrap_messages messages %}", {"messages": messages}
         )
         expected = """
-    <div class="alert alert-danger alert-dismissable">
-        <button type="button" class="close" data-dismiss="alert"
-            aria-hidden="true">&#215;</button>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
         hello there
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>
         """
         self.assertEqual(re.sub(pattern, "", res), re.sub(pattern, "", expected))
@@ -696,11 +692,11 @@ class ShowLabelTest(TestCase):
 
     def test_button_with_icon(self):
         res = render_template_with_form(
-            "{% bootstrap_button 'test' icon='info-sign' %}"
+            "{% bootstrap_button 'test' icon='info-circle' %}"
         )
         self.assertEqual(
             res.strip(),
-            '<button class="btn"><span class="glyphicon glyphicon-info-sign"></span> test</button>',
+            '<button class="btn"><span class="bi bi-info-circle"></span> test</button>',
         )
 
 
@@ -775,8 +771,12 @@ class PaginationTest(TestCase):
             {"page": self._page()},
         )
         self.assertIn("pagination-lg", res)
-        self.assertIn("page=1", res)
-        self.assertIn('class="active"', res)
+        self.assertIn('href="/items?page=1"', res)
+        self.assertIn(
+            '<li class="page-item active" aria-current="page"><span class="page-link">13</span></li>',
+            res,
+        )
+        self.assertEqual(res.count('class="page-link"'), 15)
 
 
 class ButtonsTagTest(TestCase):
@@ -800,7 +800,7 @@ class ButtonsTagTest(TestCase):
 
     def test_button_sizes(self):
         res = render_template_with_form("{% bootstrap_button 'test' size='xs' %}")
-        self.assertIn("btn-xs", res)
+        self.assertIn("btn-sm", res)
         res = render_template_with_form("{% bootstrap_button 'test' size='large' %}")
         self.assertIn("btn-lg", res)
         res = render_template_with_form("{% bootstrap_button 'test' size='md' %}")
@@ -922,20 +922,20 @@ class AlertTest(TestCase):
         from django_bs4.components import render_icon
 
         res = render_icon("star", title="Starred")
-        self.assertIn("glyphicon-star", res)
+        self.assertIn("bi-star", res)
         self.assertIn('title="Starred"', res)
 
 
 class RendererExtraTest(TestCase):
     def test_field_size_classes(self):
         res = render_form_field("subject", {"form": SampleForm()})
-        self.assertNotIn("input-sm", res)
+        self.assertNotIn("form-control-sm", res)
         res = render_template_with_form("{% bootstrap_field form.subject size='sm' %}")
-        self.assertIn("input-sm", res)
+        self.assertIn("form-control-sm", res)
         res = render_template_with_form(
             "{% bootstrap_field form.subject size='large' %}"
         )
-        self.assertIn("input-lg", res)
+        self.assertIn("form-control-lg", res)
 
     def test_invalid_size_raises(self):
         with self.assertRaises(BootstrapError):
@@ -976,8 +976,8 @@ class RendererExtraTest(TestCase):
         res = render_template_with_bootstrap(
             "{% bootstrap_form form %}", {"form": DateForm()}
         )
-        self.assertIn("bootstrap3-multi-input", res)
-        self.assertIn("col-xs-4", res)
+        self.assertIn('<div class="row"><div class="col-4"><select', res)
+        self.assertEqual(res.count('<div class="col-4">'), 3)
 
     def test_clearable_file_input(self):
         class FileForm(forms.Form):
@@ -986,7 +986,8 @@ class RendererExtraTest(TestCase):
         res = render_template_with_bootstrap(
             "{% bootstrap_form form %}", {"form": FileForm()}
         )
-        self.assertIn("col-xs-12", res)
+        self.assertIn('class="form-control-file"', res)
+        self.assertNotIn('class="form-control"', res)
 
 
 class LabelTest(TestCase):
@@ -1061,7 +1062,7 @@ class RequiredWidgetTest(TestCase):
         res = render_template_with_bootstrap(
             "{% bootstrap_form form %}", {"form": HashForm()}
         )
-        self.assertIn("form-control-static", res)
+        self.assertIn("form-control-plaintext", res)
 
     def test_set_placeholder_disabled(self):
         with override_settings(BOOTSTRAP4={"set_placeholder": False}):

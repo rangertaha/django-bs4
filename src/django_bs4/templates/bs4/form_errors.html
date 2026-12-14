@@ -1,6 +1,6 @@
-<div class="alert alert-danger alert-dismissable alert-link">
-    <button class="close" type="button" data-dismiss="alert" aria-hidden="true">&#215;</button>
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
     {% for error in errors %}
         {{ error }}{% if not forloop.last %}<br>{% endif %}
     {% endfor %}
+    <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
 </div>

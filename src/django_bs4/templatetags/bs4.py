@@ -16,6 +16,7 @@ from ..bootstrap import (
 )
 from ..components import render_alert, render_icon
 from ..forms import (
+    FORM_GROUP_CLASS,
     render_button,
     render_field,
     render_field_and_label,
@@ -27,6 +28,7 @@ from ..forms import (
     render_label,
 )
 from ..utils import (
+    add_css_class,
     handle_var,
     parse_token_contents,
     render_link_tag,
@@ -89,7 +91,7 @@ def bootstrap_jquery_url():
 
     Return the full url to jQuery file to use
 
-    Default value: ``//code.jquery.com/jquery.min.js``
+    Default value: ``https://code.jquery.com/jquery-3.7.1.min.js``
 
     This value is configurable, see Settings section
 
@@ -238,7 +240,6 @@ def bootstrap_javascript(jquery=None):
     # See if we have to include jQuery
     if jquery is None:
         jquery = get_bootstrap_setting("include_jquery", False)
-    # NOTE: No async on scripts, not mature enough. See issue #52 and #56
     if jquery:
         url = bootstrap_jquery_url()
         if url:
@@ -294,7 +295,7 @@ def bootstrap_formset_errors(*args, **kwargs):
             The formset that is being rendered
 
         layout
-            Context value that is available in the template ``bootstrap3/form_errors.html`` as ``layout``.
+            Context value that is available in the template ``bs4/form_errors.html`` as ``layout``.
 
     **Usage**::
 
@@ -361,7 +362,7 @@ def bootstrap_form_errors(*args, **kwargs):
             :default: ``'all'``
 
         layout
-            Context value that is available in the template ``bootstrap3/form_errors.html`` as ``layout``.
+            Context value that is available in the template ``bs4/form_errors.html`` as ``layout``.
 
     **Usage**::
 
@@ -402,7 +403,7 @@ def bootstrap_field(*args, **kwargs):
             CSS class of the ``div`` that wraps the field.
 
         label_class
-            CSS class of the ``label`` element. Will always have ``control-label`` as the last CSS class.
+            CSS class of the ``label`` element. In the horizontal layout it also gets ``col-form-label``.
 
         show_help
             Show the field's help text, if the field has help text.
@@ -429,7 +430,7 @@ def bootstrap_field(*args, **kwargs):
             :default: ``False``
 
         size
-            Controls the size of the rendered ``div.form-group`` through the use of CSS classes.
+            Controls the size of the rendered input through the ``form-control-sm`` and ``form-control-lg`` classes.
 
             One of the following values:
 
@@ -449,27 +450,29 @@ def bootstrap_field(*args, **kwargs):
             :default: ``'col-md-9'``. Can be changed in :doc:`settings`
 
         addon_before
-            Text that should be prepended to the form field. See the `Bootstrap docs <http://getbootstrap.com/components/#input-groups-basic>`_
+            Text that should be prepended to the form field. See the `Bootstrap docs <https://getbootstrap.com/docs/4.6/components/input-group/>`_
             for an example.
 
         addon_after
-            Text that should be appended to the form field. See the `Bootstrap docs <http://getbootstrap.com/components/#input-groups-basic>`_
+            Text that should be appended to the form field. See the `Bootstrap docs <https://getbootstrap.com/docs/4.6/components/input-group/>`_
             for an example.
 
         error_css_class
-            CSS class used when the field has an error
+            Extra CSS class on the ``div.form-group`` when the field has an error.
+            The input itself always gets ``is-invalid``.
 
-            :default: ``'has-error'``. Can be changed :doc:`settings`
+            :default: ``''``. Can be changed in :doc:`settings`
 
         required_css_class
             CSS class used on the ``div.form-group`` to indicate a field is required
 
-            :default: ``''``. Can be changed :doc:`settings`
+            :default: ``''``. Can be changed in :doc:`settings`
 
         bound_css_class
-            CSS class used when the field is bound
+            Extra CSS class on the ``div.form-group`` when the form is bound and the field is valid.
+            The input also gets ``is-valid`` when the ``set_valid`` setting is on.
 
-            :default: ``'has-success'``. Can be changed :doc:`settings`
+            :default: ``''``. Can be changed in :doc:`settings`
 
     **Usage**::
 
@@ -551,7 +554,7 @@ def bootstrap_button(*args, **kwargs):
 
             Accepts one of the following values:
 
-                * ``'xs'``
+                * ``'xs'`` (same as ``'sm'``, Bootstrap 4 has no extra small button)
                 * ``'sm'``
                 * ``'small'``
                 * ``'md'``
@@ -592,7 +595,9 @@ def bootstrap_icon(icon, **kwargs):
     **Parameters**:
 
         icon
-            Icon name. See the `Bootstrap docs <http://getbootstrap.com/components/#glyphicons>`_ for all icons.
+            Icon name. It is put into the ``icon_class`` setting, which defaults to
+            ``bi bi-{icon}`` for `Bootstrap Icons <https://icons.getbootstrap.com/>`_.
+            Load the icon font yourself, Bootstrap 4 does not ship one.
 
     **Usage**::
 
@@ -639,7 +644,7 @@ def bootstrap_alert(content, alert_type="info", dismissable=True):
 
     **Example**::
 
-        {% bootstrap_alert "Something went wrong" alert_type='error' %}
+        {% bootstrap_alert "Something went wrong" alert_type='danger' %}
 
     """
     return render_alert(content, alert_type, dismissable)
@@ -702,7 +707,10 @@ class ButtonsNode(template.Node):
                 "field": buttons,
             }
         )
-        output = render_form_group(render_field_and_label(**output_kwargs))
+        css_class = FORM_GROUP_CLASS
+        if output_kwargs.get("layout") == "horizontal":
+            css_class = add_css_class(css_class, "row")
+        output = render_form_group(render_field_and_label(**output_kwargs), css_class)
         if self.asvar:
             context[self.asvar] = output
             return ""
@@ -719,7 +727,7 @@ def bootstrap_messages(context, *args, **kwargs):
     we have to set the jquery parameter too when using the
     bootstrap_javascript tag.
 
-    Uses the template ``bootstrap3/messages.html``.
+    Uses the template ``bs4/messages.html``.
 
     **Tag name**::
 
@@ -740,9 +748,7 @@ def bootstrap_messages(context, *args, **kwargs):
 
     """
 
-    # Force Django 1.8+ style, so dicts and not Context
-    # TODO: This may be due to a bug in Django 1.8/1.9+
-    if Context and isinstance(context, Context):
+    if isinstance(context, Context):
         context = context.flatten()
     context.update({"message_constants": message_constants})
     return render_template_file("bs4/messages.html", context=context)
@@ -846,7 +852,6 @@ def get_pagination_context(
         url += force_str(extra) + "&"
     if url:
         url = url.replace("?&", "?")
-    # Set CSS classes, see http://getbootstrap.com/components/#pagination
     pagination_css_classes = ["pagination"]
     if size == "small":
         pagination_css_classes.append("pagination-sm")

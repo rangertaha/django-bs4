@@ -4,8 +4,8 @@ from django.conf import settings
 
 # Default settings
 BOOTSTRAP4_DEFAULTS = {
-    "jquery_url": "//code.jquery.com/jquery.min.js",
-    "base_url": "//cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/",
+    "jquery_url": "https://code.jquery.com/jquery-3.7.1.min.js",
+    "base_url": "https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/",
     "css_url": None,
     "theme_url": None,
     "javascript_url": None,
@@ -16,9 +16,11 @@ BOOTSTRAP4_DEFAULTS = {
     "set_required": True,
     "set_disabled": False,
     "set_placeholder": True,
+    "set_valid": False,
     "required_css_class": "",
-    "error_css_class": "has-error",
-    "success_css_class": "has-success",
+    "error_css_class": "",
+    "success_css_class": "",
+    "icon_class": "bi bi-{icon}",
     "formset_renderers": {
         "default": "django_bs4.renderers.FormsetRenderer",
     },
@@ -61,7 +63,7 @@ def javascript_url():
     Return the full url to the Bootstrap JavaScript file
     """
     return get_bootstrap_setting("javascript_url") or bootstrap_url(
-        "js/bootstrap.min.js"
+        "js/bootstrap.bundle.min.js"
     )
 
 

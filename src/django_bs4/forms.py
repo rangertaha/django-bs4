@@ -95,17 +95,15 @@ def render_button(
     attrs = {}
     classes = add_css_class("btn", button_class)
     size = text_value(size).lower().strip()
-    if size == "xs":
-        classes = add_css_class(classes, "btn-xs")
-    elif size == "sm" or size == "small":
+    if size in ("xs", "sm", "small"):
         classes = add_css_class(classes, "btn-sm")
-    elif size == "lg" or size == "large":
+    elif size in ("lg", "large"):
         classes = add_css_class(classes, "btn-lg")
-    elif size == "md" or size == "medium":
+    elif size in ("md", "medium"):
         pass
     elif size:
         raise BootstrapError(
-            'Parameter "size" should be "xs", "sm", "lg" or '
+            'Parameter "size" should be "sm", "md", "lg" or '
             + f'empty ("{size}" given).'
         )
     if button_type:
@@ -151,7 +149,7 @@ def render_field_and_label(
             field_class = get_bootstrap_setting("horizontal_field_class")
         if not label:
             label = mark_safe("&#160;")
-        label_class = add_css_class(label_class, "control-label")
+        label_class = add_css_class(label_class, "col-form-label", prepend=True)
     html = field
     if field_class:
         html = f'<div class="{field_class}">{html}</div>'
@@ -195,6 +193,4 @@ def is_widget_with_placeholder(widget):
     Only text, search, url, tel, e-mail, password, number have placeholders
     These are all derived form TextInput, except for Textarea
     """
-    # PasswordInput inherits from Input in Django 1.4.
-    # It was changed to inherit from TextInput in 1.5.
     return isinstance(widget, (TextInput, Textarea, PasswordInput))
