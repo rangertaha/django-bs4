@@ -19,6 +19,8 @@ classifiers = [
     "Environment :: Web Environment",
     "Framework :: Django",
     "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.0",
+    "Framework :: Django :: 6.1",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
@@ -48,6 +50,7 @@ dev = [
 Homepage = "https://github.com/rangertaha/django-bs4"
 Source = "https://github.com/rangertaha/django-bs4"
 Issues = "https://github.com/rangertaha/django-bs4/issues"
+Changelog = "https://github.com/rangertaha/django-bs4/blob/master/CHANGELOG.md"
 
 [tool.hatch.version]
 path = "src/django_bs4/__init__.py"
@@ -61,7 +64,7 @@ include = [
     "/tests",
     "/docs",
     "/AUTHORS.rst",
-    "/HISTORY.rst",
+    "/CHANGELOG.md",
     "/README.rst",
     "/LICENSE",
 ]
